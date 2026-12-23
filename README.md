@@ -16,7 +16,11 @@ entirely in your browser. No account, no backend, no build step.
 ## Run it
 
 ```bash
-# from this directory — any static server works (Node not required)
+# easiest — launches backend + app server together, opens your browser,
+# Ctrl+C stops both:
+./launch.sh                     # options: --port 8000 --backend-port 8765 --no-open
+
+# or manually, from this directory (Node not required):
 python3 -m http.server 8000
 # landing:   http://localhost:8000        (includes a Getting Started guide)
 # workbench: http://localhost:8000/workbench.html
