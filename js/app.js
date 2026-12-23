@@ -9,6 +9,9 @@ import {
   parsePrompt, featuresToCode, PARAM_DEFS, EXAMPLE_PROMPTS,
   defaultFeatures, makeFeature, uid,
 } from './prompt.js';
+import {
+  loadSettings, saveSettings, clearSettings, isConfigured, testConnection, generateCad,
+} from './llm.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
@@ -146,7 +149,7 @@ $('kernelStatus')?.addEventListener('click', () => ensureKernel().then((ok) => {
 
 /* ---------------- three.js viewport ---------------- */
 const viewportEl = $('viewport');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -155,7 +158,7 @@ viewportEl.prepend(renderer.domElement);
 renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0a0c);
+scene.background = new THREE.Color(0x101114);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 20000);
 camera.position.set(140, 110, 140);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -167,16 +170,16 @@ try {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 } catch { /* environment is decorative */ }
 
-const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1a1e, 0.55);
+const hemi = new THREE.HemisphereLight(0xe6e7ea, 0x1a1b1f, 0.55);
 scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(120, 180, 90);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x88aaff, 0.7);
+const rim = new THREE.DirectionalLight(0x9a9daa, 0.5);
 rim.position.set(-140, 60, -120);
 scene.add(rim);
 
-const grid = new THREE.GridHelper(400, 40, 0x2c3e63, 0x1a1d26);
+const grid = new THREE.GridHelper(400, 40, 0x26282f, 0x1a1b1f);
 grid.material.transparent = true;
 grid.material.opacity = 0.55;
 scene.add(grid);
@@ -190,7 +193,7 @@ const solidMaterial = new THREE.MeshStandardMaterial({
   color: 0xc8ccd2, metalness: 0.9, roughness: 0.35,
   clippingPlanes: null, side: THREE.DoubleSide,
 });
-const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x8fa3c8, transparent: true, opacity: 0.5 });
+const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x8a8f9a, transparent: true, opacity: 0.5 });
 let solidMesh = null, edgeLines = null;
 
 function resize() {
@@ -266,11 +269,26 @@ $('sectionPlane')?.addEventListener('change', applySection);
 $('sectionRange')?.addEventListener('input', applySection);
 
 /* ---------------- feature tree UI ---------------- */
+const svgIcon = (inner) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`;
 const TYPE_ICONS = {
-  box: '▣', cylinder: '⬮', sphere: '●', sketchExtrude: '✎', hole: '⊕',
-  fillet: '◜', chamfer: '◢', shell: '▢', revolve: '↻', patternLinear: '⠿',
-  patternCircular: '❂', code: '</>',
+  box: svgIcon('<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>'),
+  cylinder: svgIcon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+  sphere: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/>'),
+  sketchExtrude: svgIcon('<path d="m14.5 4.5 5 5L8 21H3v-5Z"/><path d="m12 7 5 5"/>'),
+  hole: svgIcon('<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'),
+  fillet: svgIcon('<path d="M20 4H8a4 4 0 0 0-4 4v12"/><path d="M20 12H12a4 4 0 0 0-4 4v4"/>'),
+  chamfer: svgIcon('<path d="M4 20V4h7l9 9v7Z"/><path d="m11 4 9 9"/>'),
+  shell: svgIcon('<path d="M4 9v11h16V9"/><path d="M8 9v7h8V9"/>'),
+  revolve: svgIcon('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/>'),
+  patternLinear: svgIcon('<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></g>'),
+  patternCircular: svgIcon('<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.5"/><circle cx="16.9" cy="7.1" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="16.9" cy="16.9" r="1.5"/><circle cx="12" cy="19" r="1.5"/><circle cx="7.1" cy="16.9" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="7.1" cy="7.1" r="1.5"/></g>'),
+  code: '&lt;/&gt;',
 };
+const ICON_EYE = svgIcon('<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');
+const ICON_EYE_OFF = svgIcon('<path d="M9.9 5.9A9.4 9.4 0 0 1 12 5.5c6.5 0 10 6.5 10 6.5a17.6 17.6 0 0 1-2.2 3"/><path d="M6.6 6.9A13.8 13.8 0 0 0 2 12s3.5 6.5 10 6.5c1.2 0 2.3-.2 3.3-.6"/><path d="m3 3 18 18"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>');
+const ICON_CHEVRON_UP = svgIcon('<path d="m5 15 7-7 7 7"/>');
+const ICON_CHEVRON_DOWN = svgIcon('<path d="m5 9 7 7 7-7"/>');
+const ICON_X = svgIcon('<path d="M5 5l14 14"/><path d="M19 5 5 19"/>');
 function selectedFeature() { return state.features.find((f) => f.id === state.selectedId) || null; }
 
 function renderTree() {
@@ -284,14 +302,14 @@ function renderTree() {
     const sel = f.id === state.selectedId;
     return `<li class="tree-row${sel ? ' selected' : ''}${f.suppressed ? ' suppressed' : ''}" data-id="${esc(f.id)}" aria-selected="${sel}">
       <button type="button" class="tree-select tree-main" data-action="select" data-id="${esc(f.id)}" title="Edit feature">
-        <span class="tree-icon" aria-hidden="true">${TYPE_ICONS[f.type] || '•'}</span>
+        <span class="tree-icon" aria-hidden="true">${TYPE_ICONS[f.type] || TYPE_ICONS.box}</span>
         <span class="tree-label">${esc(f.name || f.type)}${f.suppressed ? ' (suppressed)' : ''}</span>
       </button>
       <span class="tree-actions">
-        <button type="button" class="tree-action" data-action="up" data-id="${esc(f.id)}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button type="button" class="tree-action" data-action="down" data-id="${esc(f.id)}" aria-label="Move down" ${i === state.features.length - 1 ? 'disabled' : ''}>↓</button>
-        <button type="button" class="tree-action" data-action="suppress" data-id="${esc(f.id)}" aria-label="Suppress or show" aria-pressed="${!!f.suppressed}">${f.suppressed ? '◌' : '👁'}</button>
-        <button type="button" class="tree-action danger" data-action="delete" data-id="${esc(f.id)}" aria-label="Delete feature">×</button>
+        <button type="button" class="tree-action" data-action="up" data-id="${esc(f.id)}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ICON_CHEVRON_UP}</button>
+        <button type="button" class="tree-action" data-action="down" data-id="${esc(f.id)}" aria-label="Move down" ${i === state.features.length - 1 ? 'disabled' : ''}>${ICON_CHEVRON_DOWN}</button>
+        <button type="button" class="tree-action" data-action="suppress" data-id="${esc(f.id)}" aria-label="Suppress or show" aria-pressed="${!!f.suppressed}">${f.suppressed ? ICON_EYE_OFF : ICON_EYE}</button>
+        <button type="button" class="tree-action danger" data-action="delete" data-id="${esc(f.id)}" aria-label="Delete feature">${ICON_X}</button>
       </span>
     </li>`;
   }).join('');
@@ -490,23 +508,41 @@ function updateCodeView(force = false) {
   codeDirty = false;
 }
 $('codeView')?.addEventListener('input', () => { codeDirty = true; });
-$('runCodeBtn')?.addEventListener('click', async () => {
-  const code = $('codeView').value.trim();
-  if (!code) { setStatus('Code panel is empty.'); return; }
+function applyCodeDesign(code) {
   pushUndo();
   const f = selectedFeature();
   if (f?.type === 'code') {
     f.params.code = code;
-    setStatus('Code feature updated.');
   } else {
     const nf = { id: uid(), name: 'Code design', type: 'code', suppressed: false, params: { code, operation: 'add' } };
     if (typeof makeFeature === 'function') { try { Object.assign(nf, makeFeature('code', { code, operation: 'add' })); nf.id = uid(); } catch { /* keep nf */ } }
     state.features = [nf];
     state.selectedId = nf.id;
-    setStatus('Design replaced by code feature (undo to restore the feature tree).');
   }
   codeDirty = false;
   renderTree(); scheduleRebuild(true); schedulePersist();
+}
+$('runCodeBtn')?.addEventListener('click', async () => {
+  const code = $('codeView').value.trim();
+  if (!code) { setStatus('Code panel is empty.'); return; }
+  const wasCodeFeature = selectedFeature()?.type === 'code';
+  applyCodeDesign(code);
+  setStatus(wasCodeFeature ? 'Code feature updated.' : 'Design replaced by code feature (undo to restore the feature tree).');
+});
+$('copyCodeBtn')?.addEventListener('click', async () => {
+  const ta = $('codeView');
+  if (!ta) return;
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    setStatus('Code copied.');
+  } catch {
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      setStatus('Code copied.');
+    } catch { setStatus('Copy failed — select the code and copy manually.'); }
+  }
 });
 
 /* ---------------- rebuild pipeline ---------------- */
@@ -576,18 +612,58 @@ function applyMesh(mesh) {
 $('gridToggle')?.addEventListener('change', () => {});
 
 /* ---------------- prompt ---------------- */
-async function buildFromPrompt() {
-  const text = $('promptInput').value.trim();
-  if (!text) { setStatus('Describe a part first — or click an example chip.'); return; }
+function localParse(text, statusOverride) {
   let result;
   try { result = parsePrompt(text, clone(state.features)); }
-  catch (e) { setStatus(`Prompt parsing failed: ${e.message}`); return; }
+  catch (e) { setStatus(`Prompt parsing failed: ${e.message}`); return false; }
   pushUndo();
   state.features = result.features;
   state.selectedId = state.features[state.features.length - 1]?.id || null;
   codeDirty = false;
   renderTree(); updateCodeView(true); scheduleRebuild(true); schedulePersist();
-  setStatus(result.message || 'Built from prompt.', 6000);
+  setStatus(statusOverride || result.message || 'Built from prompt.', 6000);
+  return true;
+}
+async function buildFromPrompt() {
+  const text = $('promptInput').value.trim();
+  if (!text) { setStatus('Describe a part first — or click an example chip.'); return; }
+  const buildBtn = $('buildBtn');
+  if ($('useLlmToggle')?.checked) {
+    let s = null;
+    try { s = loadSettings(); } catch { s = null; }
+    if (!s || !isConfigured(s)) {
+      localParse(text, 'LLM used but no endpoint/model configured — used local parser instead. Open LLM settings to configure an endpoint.');
+      return;
+    }
+    setStatus(`Asking ${s.model}…`);
+    if (buildBtn) buildBtn.disabled = true;
+    try {
+      const currentCode = state.features.length ? featuresToCode(state.features) : null;
+      const res = await generateCad({ prompt: text, currentCode, settings: s });
+      if (res?.code) {
+        applyCodeDesign(res.code);
+        setStatus('LLM generated code — running on kernel.');
+        return;
+      }
+      if (Array.isArray(res?.features) && res.features.length) {
+        pushUndo();
+        state.features = res.features.map((rf) => { try { return makeFeature(rf.type, rf.params || {}, rf.name); } catch { return null; } }).filter(Boolean);
+        if (!state.features.length) throw new Error('No valid features in LLM reply');
+        state.selectedId = state.features[state.features.length - 1]?.id || null;
+        codeDirty = false;
+        renderTree(); updateCodeView(true); scheduleRebuild(true); schedulePersist();
+        setStatus('Built from LLM feature list.');
+        return;
+      }
+      throw new Error('Empty LLM reply');
+    } catch (e) {
+      localParse(text, `LLM failed (${e.message}) — used local parser instead.`);
+    } finally {
+      if (buildBtn) buildBtn.disabled = false;
+    }
+    return;
+  }
+  localParse(text);
 }
 $('buildBtn')?.addEventListener('click', buildFromPrompt);
 $('promptInput')?.addEventListener('keydown', (e) => {
@@ -728,6 +804,19 @@ $('exportGlb')?.addEventListener('click', async () => {
     setStatus(`Downloaded ${safeName('glb')}`);
   } catch (e) { setStatus(`GLB export failed: ${e.message}`); }
 });
+$('exportPng')?.addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const canvas = renderer.domElement;
+  if (canvas && typeof canvas.toBlob === 'function') {
+    canvas.toBlob((blob) => {
+      if (!blob) { setStatus('PNG export failed.'); return; }
+      download(blob, safeName('png'));
+      setStatus(`Downloaded ${safeName('png')}`);
+    }, 'image/png');
+  } else {
+    setStatus('PNG export failed.');
+  }
+});
 $('exportJson')?.addEventListener('click', () => {
   const data = {
     app: 'OpenCadX', version: 1, projectName: state.projectName,
@@ -855,6 +944,81 @@ $('printDrawingBtn')?.addEventListener('click', () => {
   setTimeout(() => w.print(), 250);
 });
 
+/* ---------------- LLM settings dialog ---------------- */
+function llmStatus(text, stateName) {
+  const el = $('llmStatus');
+  if (!el) return;
+  el.textContent = text;
+  if (stateName) el.dataset.state = stateName;
+  else delete el.dataset.state;
+}
+function llmFieldValues() {
+  return {
+    endpoint: $('llmEndpoint')?.value.trim() || '',
+    model: $('llmModel')?.value.trim() || '',
+    apiKey: $('llmKey')?.value.trim() || '',
+  };
+}
+function populateLlmDialog() {
+  let s = null;
+  try { s = loadSettings(); } catch { s = null; }
+  const settings = s || {};
+  if ($('llmEndpoint')) $('llmEndpoint').value = settings.endpoint || '';
+  if ($('llmModel')) $('llmModel').value = settings.model || '';
+  if ($('llmKey')) $('llmKey').value = settings.apiKey || '';
+  let configured = false;
+  try { configured = !!isConfigured(settings); } catch { configured = false; }
+  llmStatus(
+    configured
+      ? `Configured — ${settings.model || settings.endpoint}. Close and Build with “Use my LLM” on.`
+      : 'Not configured — the local prompt parser is used.',
+    configured ? 'ok' : 'muted',
+  );
+}
+function openLlmDialog() {
+  populateLlmDialog();
+  const dlg = $('llmDialog');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+$('llmSettingsBtn')?.addEventListener('click', openLlmDialog);
+$('llmCloseBtn')?.addEventListener('click', () => $('llmDialog')?.close());
+$('llmSaveBtn')?.addEventListener('click', () => {
+  try {
+    saveSettings(llmFieldValues());
+  } catch (e) {
+    llmStatus(`Save failed: ${e.message}`, 'error');
+    return;
+  }
+  llmStatus('Saved. Close and Build with “Use my LLM” on.', 'ok');
+  setStatus('LLM settings saved.');
+});
+$('llmClearBtn')?.addEventListener('click', () => {
+  try { clearSettings(); } catch { /* still reset the fields below */ }
+  if ($('llmEndpoint')) $('llmEndpoint').value = '';
+  if ($('llmModel')) $('llmModel').value = '';
+  if ($('llmKey')) $('llmKey').value = '';
+  llmStatus('Cleared — the local prompt parser is used.', 'muted');
+});
+$('llmTestBtn')?.addEventListener('click', async () => {
+  const btn = $('llmTestBtn');
+  if (btn) btn.disabled = true;
+  llmStatus('Testing connection…', 'muted');
+  try {
+    const res = await testConnection(llmFieldValues());
+    if (res?.ok) {
+      const via = res.via ? ` (${res.via})` : '';
+      const detail = res.detail ? ` — ${res.detail}` : '';
+      llmStatus(`Connected${via}${detail}`, 'ok');
+    } else {
+      llmStatus(`Connection failed: ${res?.detail || 'unknown error'}`, 'error');
+    }
+  } catch (e) {
+    llmStatus(`Connection failed: ${e.message}`, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
 /* ---------------- keyboard ---------------- */
 document.addEventListener('keydown', (e) => {
   const tag = (e.target?.tagName || '').toLowerCase();
@@ -891,5 +1055,14 @@ async function init() {
   const ok = await ensureKernel();
   if (ok) await rebuild();
   setStatus('OpenCadX ready — describe a part or tweak a feature slider.');
+  try {
+    const q = new URLSearchParams(location.search);
+    const promptParam = q.get('prompt');
+    if (ok && promptParam && $('promptInput')) {
+      $('promptInput').value = promptParam;
+      await buildFromPrompt();
+    }
+    if (q.get('settings') === '1') openLlmDialog();
+  } catch { /* ignore malformed URL params */ }
 }
 init();

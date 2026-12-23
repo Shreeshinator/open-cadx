@@ -3,244 +3,416 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="OpenCadX — a browser-based CAD workbench. Describe a part, build features, and export STEP, STL, GLB, drawings and JSON.">
-  <meta name="theme-color" content="#0a0a0c">
+  <meta name="description" content="OpenCadX — a browser-native CAD workbench. Describe a part in words, build a parametric OpenCascade B-Rep locally, and export STEP, STL, GLB and drawings. No install, no account.">
+  <meta name="theme-color" content="#1d4fa1">
   <meta name="color-scheme" content="dark">
-  <title>OpenCadX — CAD Workbench</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10Z' fill='none' stroke='%233b82f6' stroke-width='2.5'/%3E%3Cpath d='M4 10l12 7 12-7M16 17v12' fill='none' stroke='%233b82f6' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
-  </script>
+  <title>OpenCadX — Prompt to production part, in your browser</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10Z' fill='none' stroke='%23f2ead9' stroke-width='2.5'/%3E%3Cpath d='M4 10l12 7 12-7M16 17v12' fill='none' stroke='%23f2ead9' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./landing.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-  <a class="skip-link" href="#viewport">Skip to viewport</a>
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- ======================= Header ======================= -->
-  <header class="app-header">
-    <div class="brand" aria-label="OpenCadX">
-      <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
-        <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M16 3v14" fill="none" stroke="#3b82f6" stroke-width="1.4" opacity=".45"/>
-      </svg>
-      <span class="brand-name">Open<span class="brand-accent">CadX</span></span>
-      <span class="brand-sub" aria-hidden="true">Workbench</span>
-    </div>
-
-    <div class="header-group">
-      <label class="visually-hidden" for="projectName">Project name</label>
-      <input id="projectName" class="project-name" type="text" value="Untitled Part" autocomplete="off" spellcheck="false" aria-label="Project name">
-    </div>
-
-    <div class="header-sep" aria-hidden="true"></div>
-
-    <div class="header-group" role="group" aria-label="Branch">
-      <label class="visually-hidden" for="branchSelect">Branch</label>
-      <select id="branchSelect" class="select branch-select" aria-label="Branch">
-        <option value="main" selected>main</option>
-      </select>
-      <button id="saveBranchBtn" class="btn btn-ghost btn-sm" type="button" title="Save current state to this branch">Save branch</button>
-      <button id="newBtn" class="btn btn-ghost btn-sm" type="button" title="Start a new project">New</button>
-    </div>
-
-    <div class="header-sep" aria-hidden="true"></div>
-
-    <div class="header-group" role="group" aria-label="History">
-      <button id="undoBtn" class="icon-btn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h9a7 7 0 0 1 0 14h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <button id="redoBtn" class="icon-btn" type="button" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9h-9a7 7 0 0 0 0 14h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <span id="saveState" class="save-state" role="status"><span class="save-dot" aria-hidden="true"></span>Saved</span>
-    </div>
-
-    <div class="header-spacer"></div>
-
-    <div class="header-group export-group" role="group" aria-label="Export">
-      <span class="export-label" aria-hidden="true">Export</span>
-      <button id="exportStep" class="btn btn-ghost btn-sm" type="button">STEP</button>
-      <button id="exportStl" class="btn btn-ghost btn-sm" type="button">STL</button>
-      <button id="exportGlb" class="btn btn-ghost btn-sm" type="button">GLB</button>
-      <button id="exportDrawing" class="btn btn-ghost btn-sm" type="button">Drawing</button>
-      <button id="exportJson" class="btn btn-ghost btn-sm" type="button">JSON</button>
-    </div>
-
-    <div class="header-sep" aria-hidden="true"></div>
-
-    <div class="header-group">
-      <label id="importLabel" class="btn btn-ghost btn-sm import-label" for="importFile" title="Import a project JSON file">Import</label>
-      <input id="importFile" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Import project JSON file">
-      <span id="kernelStatus" class="kernel-status" data-state="loading" role="status" aria-label="CAD kernel status"><span class="status-dot" aria-hidden="true"></span>Kernel loading</span>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html" aria-label="OpenCadX home">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" focusable="false">
+          <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="#f2ead9" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="#f2ead9" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">OpenCadX</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./workbench.html">Workbench</a>
+        <a href="#features">Features</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#drawing">Drawing</a>
+        <a href="#llm">LLM</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-cream btn-nav" href="./workbench.html">Open Design Engine</a>
     </div>
   </header>
 
-  <!-- ======================= Main workbench ======================= -->
-  <main class="workbench">
+  <main id="main">
+    <!-- ======================= Hero ======================= -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="hero-vignette" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="pill-badge"><span class="pill-dot" aria-hidden="true"></span>Browser-native CAD · Open kernel</p>
+          <h1 id="heroTitle" class="wordmark">OpenCadX</h1>
+          <p class="hero-subline">Next-generation CAD.<br><em class="serif-it">Prompt to production part.</em></p>
+          <p class="hero-body">Describe a bracket, flange or gear in plain words and get a parametric B-Rep built entirely in your browser — then export STEP, STL, GLB or a dimensioned drawing. No install, no account, no server round-trip.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-cream btn-lg" href="./workbench.html">Launch Design Engine <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost btn-lg" href="#gallery">See example parts</a>
+          </div>
 
-    <!-- Left sidebar -->
-    <aside class="sidebar sidebar-left" aria-label="Prompt and feature tree">
-      <section class="card prompt-card" aria-labelledby="promptHeading">
-        <h2 id="promptHeading" class="card-title">Describe a part</h2>
-        <label class="visually-hidden" for="promptInput">Part description prompt</label>
-        <textarea id="promptInput" class="textarea prompt-input" rows="4" spellcheck="false"
-          placeholder="e.g. A mounting plate 80 × 50 × 6 mm with four Ø5 holes and rounded corners…"></textarea>
-        <button id="buildBtn" class="btn btn-primary btn-block" type="button">Build part</button>
-        <div id="promptExamples" class="prompt-examples" role="group" aria-label="Example prompts">
-          <button class="chip" type="button" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
-          <button class="chip" type="button" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
-          <button class="chip" type="button" data-example="A cylindrical knob 34 mm diameter and 18 mm tall with a chamfered top edge">Knob</button>
-          <button class="chip" type="button" data-example="A hollow electronics enclosure 90 × 60 × 25 mm with a 2 mm shell and rounded corners">Enclosure</button>
-          <button class="chip" type="button" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
-          <button class="chip" type="button" data-example="A stepped shaft made by revolving a profile, 70 mm long with Ø12 and Ø20 sections">Stepped shaft</button>
+          <form id="landingPromptForm" class="prompt-strip" action="./workbench.html" method="get">
+            <label class="visually-hidden" for="landingPrompt">Describe a part to build in the workbench</label>
+            <input id="landingPrompt" name="prompt" type="text" autocomplete="off" spellcheck="false"
+              placeholder="e.g. A mounting plate 80 × 50 × 6 mm with four Ø5 holes…">
+            <button id="landingBuild" class="btn btn-cream" type="submit">Build it →</button>
+          </form>
+          <p class="prompt-hint mono">Opens the workbench and builds your part automatically.</p>
         </div>
-        <p class="hint">Tip: mention overall size, holes, fillets and patterns. Edit any feature afterwards in the tree.</p>
-      </section>
 
-      <section class="card tree-card" aria-labelledby="treeHeading">
-        <h2 id="treeHeading" class="card-title">Feature tree</h2>
-        <div class="add-toolbar" role="group" aria-label="Add feature">
-          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature">Box</button>
-          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature">Cylinder</button>
-          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature">Sphere</button>
-          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature">Sketch</button>
-          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature">Hole</button>
-          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature">Fillet</button>
-          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature">Chamfer</button>
-          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature">Shell</button>
-          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature">Revolve</button>
-          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature">Linear pattern</button>
-          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature">Circular pattern</button>
-          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature">&lt;/&gt; Code</button>
+        <div class="hero-visual" aria-hidden="true">
+          <div id="heroGear" class="hero-gear">
+            <!-- Fallback gear (JS replaces with a generated blueprint). -->
+            <svg class="gear-rotor" viewBox="0 0 400 400" width="100%" height="100%" focusable="false">
+              <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+                <path stroke-width="2.5" d="M339.3,186.1L364.8,192.2L364.8,207.8L339.3,213.9L338.2,222.6L361.2,235.2L357.2,250.2L331.0,249.5L327.6,257.6L346.6,275.7L338.8,289.1L313.7,281.7L308.3,288.7L322.0,311.0L311.0,322.0L288.7,308.3L281.7,313.7L289.1,338.8L275.7,346.6L257.6,327.6L249.5,331.0L250.2,357.2L235.2,361.2L222.6,338.2L213.9,339.3L207.8,364.8L192.2,364.8L186.1,339.3L177.4,338.2L164.8,361.2L149.8,357.2L150.5,331.0L142.4,327.6L124.3,346.6L110.9,338.8L118.3,313.7L111.3,308.3L89.0,322.0L78.0,311.0L91.7,288.7L86.3,281.7L61.2,289.1L53.4,275.7L72.4,257.6L69.0,249.5L42.8,250.2L38.8,235.2L61.8,222.6L60.7,213.9L35.2,207.8L35.2,192.2L60.7,186.1L61.8,177.4L38.8,164.8L42.8,149.8L69.0,150.5L72.4,142.4L53.4,124.3L61.2,110.9L86.3,118.3L91.7,111.3L78.0,89.0L89.0,78.0L111.3,91.7L118.3,86.3L110.9,61.2L124.3,53.4L142.4,72.4L150.5,69.0L149.8,42.8L164.8,38.8L177.4,61.8L186.1,60.7L192.2,35.2L207.8,35.2L213.9,60.7L222.6,61.8L235.2,38.8L250.2,42.8L249.5,69.0L257.6,72.4L275.7,53.4L289.1,61.2L281.7,86.3L288.7,91.7L311.0,78.0L322.0,89.0L308.3,111.3L313.7,118.3L338.8,110.9L346.6,124.3L327.6,142.4L331.0,150.5L357.2,149.8L361.2,164.8L338.2,177.4Z"/>
+                <circle cx="200" cy="200" r="152" stroke-width="1.2" stroke-dasharray="7 6" opacity=".65"/>
+                <circle cx="200" cy="200" r="34" stroke-width="2"/>
+                <circle cx="200" cy="200" r="95" stroke-width="1" opacity=".35"/>
+                <path d="M200 18v364M18 200h364" stroke-width="1" stroke-dasharray="2 7" opacity=".55"/>
+              </g>
+            </svg>
+          </div>
+          <div class="dim dim-tip"><span class="dim-line" aria-hidden="true"></span><span class="dim-label mono">Ø44 TIP</span></div>
+          <div class="dim dim-bore"><span class="dim-line" aria-hidden="true"></span><span class="dim-label mono">Ø10 BORE</span></div>
+          <div class="dim dim-teeth"><span class="dim-line" aria-hidden="true"></span><span class="dim-label mono">20T</span></div>
+          <p class="hero-visual-caption mono">FIG. 01 — Spur gear, generated in-browser</p>
         </div>
-        <ol id="featureTree" class="feature-tree" aria-label="Model feature tree">
-          <li class="tree-empty">No features yet — add one above or build from a prompt.</li>
-        </ol>
-        <p class="hint">Select a feature to edit it. Use the row actions to show/hide, suppress or delete.</p>
-      </section>
-    </aside>
-
-    <!-- Center viewport -->
-    <section id="viewport" class="viewport" aria-label="3D viewport" tabindex="0">
-      <div id="viewBar" class="view-bar viewport-overlay" role="group" aria-label="Camera views">
-        <button class="view-btn is-active" type="button" data-view="iso" aria-pressed="true" aria-label="Isometric view" title="Isometric view">Iso</button>
-        <button class="view-btn" type="button" data-view="top" aria-pressed="false" aria-label="Top view" title="Top view">Top</button>
-        <button class="view-btn" type="button" data-view="front" aria-pressed="false" aria-label="Front view" title="Front view">Front</button>
-        <button class="view-btn" type="button" data-view="right" aria-pressed="false" aria-label="Right view" title="Right view">Right</button>
-      </div>
-
-      <div class="viewport-toggles viewport-overlay" role="group" aria-label="Viewport display toggles">
-        <label class="toggle" for="gridToggle">
-          <input id="gridToggle" type="checkbox" checked>
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span class="toggle-text">Grid</span>
-        </label>
-        <label class="toggle" for="edgesToggle">
-          <input id="edgesToggle" type="checkbox" checked>
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span class="toggle-text">Edges</span>
-        </label>
-      </div>
-
-      <div class="section-controls viewport-overlay" role="group" aria-label="Section plane controls">
-        <label class="field-label" for="sectionPlane">Section</label>
-        <select id="sectionPlane" class="select select-sm" aria-label="Section plane">
-          <option value="none" selected>Off</option>
-          <option value="XY">XY</option>
-          <option value="XZ">XZ</option>
-          <option value="YZ">YZ</option>
-        </select>
-        <label class="visually-hidden" for="sectionRange">Section position</label>
-        <input id="sectionRange" class="range-input section-range" type="range" min="0" max="100" step="1" value="50" aria-label="Section position">
-        <span id="sectionValue" class="value-label" aria-hidden="true">50%</span>
-      </div>
-
-      <div id="measureLabel" class="measure-label viewport-overlay" role="status" aria-live="polite">No geometry yet</div>
-
-      <div id="emptyState" class="empty-state">
-        <svg class="empty-icon" viewBox="0 0 32 32" width="44" height="44" aria-hidden="true" focusable="false">
-          <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-        </svg>
-        <p class="empty-title">No geometry yet</p>
-        <p class="empty-hint">Describe a part on the left, click <strong>Build part</strong>, or add a feature from the tree.</p>
       </div>
     </section>
 
-    <!-- Right sidebar -->
-    <aside class="sidebar sidebar-right" aria-label="Parameters, material and code">
-      <section class="card params-card" aria-labelledby="paramsHeading">
-        <h2 id="paramsHeading" class="card-title">Parameters</h2>
-        <div id="paramsPanel" aria-label="Selected feature parameters">
-          <p class="panel-placeholder">Select a feature in the tree to edit its parameters here.</p>
+    <!-- ======================= Stats ======================= -->
+    <section class="stats-strip" aria-label="OpenCadX at a glance">
+      <div class="wrap stats-grid">
+        <div class="stat reveal">
+          <p class="stat-value"><span class="stat-num" data-count="23">0</span><span class="stat-unit">MB</span></p>
+          <p class="stat-label mono">WASM kernel, cached after first load</p>
         </div>
-      </section>
+        <div class="stat reveal">
+          <p class="stat-value"><span class="stat-num" data-count="5">0</span></p>
+          <p class="stat-label mono">Export formats: STEP · STL · GLB · SVG · JSON</p>
+        </div>
+        <div class="stat reveal">
+          <p class="stat-value"><span class="stat-num" data-count="0">0</span></p>
+          <p class="stat-label mono">Installs or accounts</p>
+        </div>
+        <div class="stat reveal">
+          <p class="stat-value"><span class="stat-num" data-count="100">0</span><span class="stat-unit">%</span></p>
+          <p class="stat-label mono">Geometry computed locally</p>
+        </div>
+      </div>
+    </section>
 
-      <section class="card material-card" aria-labelledby="materialHeading">
-        <h2 id="materialHeading" class="card-title">Material</h2>
-        <div class="field">
-          <label class="field-label" for="materialSelect">Preset</label>
-          <select id="materialSelect" class="select select-block">
-            <option value="aluminum" selected>Aluminum</option>
-            <option value="steel">Steel</option>
-            <option value="plastic">Plastic</option>
-            <option value="brass">Brass</option>
-            <option value="copper">Copper</option>
-            <option value="chrome">Chrome</option>
-            <option value="rubber">Rubber</option>
-            <option value="custom">Custom</option>
-          </select>
-        </div>
-        <div class="field field-row">
-          <label class="field-label" for="colorInput">Colour</label>
-          <input id="colorInput" class="color-input" type="color" value="#c8ccd2">
-          <span id="colorValue" class="value-label mono" aria-hidden="true">#C8CCD2</span>
-        </div>
-        <div class="field">
-          <div class="field-head">
-            <label class="field-label" for="metalnessRange">Metalness</label>
-            <span id="metalnessValue" class="value-label mono" aria-hidden="true">0.90</span>
-          </div>
-          <input id="metalnessRange" class="range-input" type="range" min="0" max="1" step="0.01" value="0.9">
-        </div>
-        <div class="field">
-          <div class="field-head">
-            <label class="field-label" for="roughnessRange">Roughness</label>
-            <span id="roughnessValue" class="value-label mono" aria-hidden="true">0.35</span>
-          </div>
-          <input id="roughnessRange" class="range-input" type="range" min="0" max="1" step="0.01" value="0.35">
-        </div>
-      </section>
+    <!-- ======================= Features ======================= -->
+    <section id="features" class="section" aria-labelledby="featuresTitle">
+      <div class="wrap">
+        <p class="section-kicker mono reveal">01 · Capabilities</p>
+        <h2 id="featuresTitle" class="section-title reveal">Everything, <em class="serif-it">pinned down.</em></h2>
+        <p class="section-lede reveal">A real B-Rep kernel in a Web Worker, an editable feature tree, local versioning — and nothing leaves the tab unless you send it to your own model endpoint.</p>
 
-      <section class="card code-card" aria-labelledby="codeHeading">
-        <h2 id="codeHeading" class="card-title">Feature code</h2>
-        <label class="visually-hidden" for="codeView">Feature code</label>
-        <textarea id="codeView" class="textarea code-view mono" rows="12" spellcheck="false" aria-label="Feature code editor"></textarea>
-        <button id="runCodeBtn" class="btn btn-primary btn-block" type="button">Run code</button>
-        <p class="hint">Edits apply to the selected feature on <strong>Run code</strong>. Keep the entry-point function so the rebuild stays in sync.</p>
-      </section>
-    </aside>
+        <div class="card-grid features-grid">
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">Prompt → code</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h20v13H12l-6 6Z"/><path d="M10 11h12M10 15h7"/></g></svg>
+            <h3>AI Design Engine</h3>
+            <p>Describe a part in words and get editable features. Use the built-in local parser, or bring your own OpenAI-compatible LLM to write the model code.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">OpenCascade WASM</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4 27 11v11L16 29 5 22V11Z"/><path d="M5 11l11 6 11-6M16 17v12"/></g></svg>
+            <h3>Core Kernel</h3>
+            <p>A genuine OpenCascade B-Rep running in WebAssembly — booleans, fillets, chamfers and shells, not mesh fakery. The same kernel builds every preview on this page.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">Live rebuild</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 22h22M8 22v-6M16 22V10M24 22v-9"/><circle cx="8" cy="22" r="2.4" fill="currentColor" stroke="none"/><circle cx="16" cy="22" r="2.4" fill="currentColor" stroke="none"/><circle cx="24" cy="22" r="2.4" fill="currentColor" stroke="none"/></g></svg>
+            <h3>Parametric Live Tweaks</h3>
+            <p>Every feature stays editable as sliders. Drag a thickness or a hole diameter and the solid rebuilds instantly — the prompt is only the starting point.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">Local branches</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="3"/><circle cx="8" cy="25" r="3"/><circle cx="24" cy="9" r="3"/><path d="M8 10v12M24 12c0 7-8 6-12 9"/></g></svg>
+            <h3>Git for CAD</h3>
+            <p>Save named branches in your browser and hop between variants without leaving the workbench. Your design history lives locally, in <code>localStorage</code>.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">SVG · PDF</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="22" height="24"/><circle cx="16" cy="14" r="5"/><path d="M16 6v3M16 19v3M8 14h3M21 14h3M9 24h6"/></g></svg>
+            <h3>Engineering Drawings</h3>
+            <p>Auto-generated front, top, right and isometric views with hidden lines and dimensions — downloadable as SVG or printable to PDF.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="tag-chip mono">STEP · STL · GLB</span>
+            <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v16M10 14l6 6 6-6"/><path d="M5 26h22M8 26v-3M24 26v-3"/></g></svg>
+            <h3>Production Exports</h3>
+            <p>Send a real STEP file to your CAM, an STL to your printer, or a GLB to your renderer — exported straight from the B-Rep you modelled.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= Gallery ======================= -->
+    <section id="gallery" class="section section-deep" aria-labelledby="galleryTitle">
+      <div class="wrap">
+        <p class="section-kicker mono reveal">02 · Drawn by the kernel</p>
+        <h2 id="galleryTitle" class="section-title reveal">Complex parts, <em class="serif-it">drawn by the kernel.</em></h2>
+        <p class="section-lede reveal">These four sheets are projected live by the vendored OpenCascade kernel in this page — no screenshots. If the kernel cannot load, a lightweight hand-drawn fallback stands in.</p>
+
+        <div class="card-grid gallery-grid">
+          <article class="part-card reveal">
+            <div class="part-sheet">
+              <svg class="kernel-drawing" data-part="gear" viewBox="0 0 320 240" role="img" aria-label="Spur gear drawing">
+                <g fill="none" stroke="#fff" stroke-linejoin="round">
+                  <path stroke-width="2" d="M225.5,112.1L237.9,115.6L237.9,124.4L225.5,127.9L224.8,132.8L235.4,139.9L232.7,148.3L219.9,147.7L217.6,152.2L225.6,162.2L220.4,169.3L208.4,164.9L204.9,168.4L209.3,180.4L202.2,185.6L192.2,177.6L187.7,179.9L188.3,192.7L179.9,195.4L172.8,184.8L167.9,185.5L164.4,197.9L155.6,197.9L152.1,185.5L147.2,184.8L140.1,195.4L131.7,192.7L132.3,179.9L127.8,177.6L117.8,185.6L110.7,180.4L115.1,168.4L111.6,164.9L99.6,169.3L94.4,162.2L102.4,152.2L100.1,147.7L87.3,148.3L84.6,139.9L95.2,132.8L94.5,127.9L82.1,124.4L82.1,115.6L94.5,112.1L95.2,107.2L84.6,100.1L87.3,91.7L100.1,92.3L102.4,87.8L94.4,77.8L99.6,70.7L111.6,75.1L115.1,71.6L110.7,59.6L117.8,54.4L127.8,62.4L132.3,60.1L131.7,47.3L140.1,44.6L147.2,55.2L152.1,54.5L155.6,42.1L164.4,42.1L167.9,54.5L172.8,55.2L179.9,44.6L188.3,47.3L187.7,60.1L192.2,62.4L202.2,54.4L209.3,59.6L204.9,71.6L208.4,75.1L220.4,70.7L225.6,77.8L217.6,87.8L219.9,92.3L232.7,91.7L235.4,100.1L224.8,107.2Z"/>
+                  <circle cx="160" cy="120" r="72" stroke-width="1" stroke-dasharray="6 5" opacity=".6"/>
+                  <circle cx="160" cy="120" r="14" stroke-width="1.8"/>
+                  <path d="M160 28v184M68 120h184" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>
+                </g>
+                <text class="kernel-loading" x="160" y="228" text-anchor="middle" fill="#f2ead9" font-size="11" letter-spacing="2">LOADING KERNEL…</text>
+              </svg>
+              <span class="sheet-tag mono">SHEET A-01 · TOP</span>
+            </div>
+            <h3 class="part-title serif-it">Spur Gear</h3>
+            <p class="part-specs mono">20T · Ø40 pitch · 15 thick<br>Ø10 centre bore · module 2</p>
+            <a class="part-cta" href="./workbench.html?prompt=Create%20a%20spur%20gear%20profile%3A%2020%20teeth%2C%2040mm%20pitch%20diameter%2C%2015mm%20thick.%20Add%20a%2010mm%20center%20bore.">Open in workbench <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="part-card reveal">
+            <div class="part-sheet">
+              <svg class="kernel-drawing" data-part="flange" viewBox="0 0 320 240" role="img" aria-label="Pipe flange drawing">
+                <g fill="none" stroke="#fff">
+                  <circle cx="160" cy="120" r="84" stroke-width="2"/>
+                  <circle cx="160" cy="120" r="64" stroke-width="1" stroke-dasharray="6 5" opacity=".65"/>
+                  <circle cx="160" cy="120" r="30" stroke-width="1.8"/>
+                  <circle cx="160" cy="56" r="8" stroke-width="1.6"/>
+                  <circle cx="221" cy="88" r="8" stroke-width="1.6"/>
+                  <circle cx="221" cy="152" r="8" stroke-width="1.6"/>
+                  <circle cx="160" cy="184" r="8" stroke-width="1.6"/>
+                  <circle cx="99" cy="152" r="8" stroke-width="1.6"/>
+                  <circle cx="99" cy="88" r="8" stroke-width="1.6"/>
+                  <path d="M160 12v216M52 120h216" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>
+                </g>
+                <text class="kernel-loading" x="160" y="228" text-anchor="middle" fill="#f2ead9" font-size="11" letter-spacing="2">LOADING KERNEL…</text>
+              </svg>
+              <span class="sheet-tag mono">SHEET A-02 · TOP</span>
+            </div>
+            <h3 class="part-title serif-it">Pipe Flange</h3>
+            <p class="part-specs mono">Ø80 × 8 thick · Ø30 bore<br>6× Ø6 on Ø64 bolt circle</p>
+            <a class="part-cta" href="./workbench.html?prompt=Create%20a%20flange%2080mm%20diameter%2C%208mm%20thick%2C%20with%20a%2030mm%20bore%20and%20six%206mm%20bolt%20holes%20on%20a%2064mm%20bolt%20circle">Open in workbench <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="part-card reveal">
+            <div class="part-sheet">
+              <svg class="kernel-drawing" data-part="bracket" viewBox="0 0 320 240" role="img" aria-label="L-bracket drawing">
+                <g fill="none" stroke="#fff" stroke-linejoin="round">
+                  <path stroke-width="2" d="M86 178 L196 178 L196 74 L106 74 L106 158 L86 158 Z"/>
+                  <path stroke-width="1.6" d="M106 158 L106 74 L196 74"/>
+                  <path stroke-width="1.4" d="M196 178 L222 158 L222 54 L196 74 M222 54 L106 54 L92 68 L106 74 M86 178 L112 158"/>
+                  <circle cx="130" cy="168" r="6" stroke-width="1.6"/>
+                  <circle cx="172" cy="168" r="6" stroke-width="1.6"/>
+                </g>
+                <text class="kernel-loading" x="160" y="228" text-anchor="middle" fill="#f2ead9" font-size="11" letter-spacing="2">LOADING KERNEL…</text>
+              </svg>
+              <span class="sheet-tag mono">SHEET A-03 · ISO</span>
+            </div>
+            <h3 class="part-title serif-it">L-Bracket</h3>
+            <p class="part-specs mono">60 tall upright · 50 base · 5 thick<br>2× Ø6 holes, 10 from each edge</p>
+            <a class="part-cta" href="./workbench.html?prompt=Create%20an%20L-shaped%20bracket.%20Vertical%20part%20is%2060mm%20tall%2C%2040mm%20wide%2C%205mm%20thick.%20Horizontal%20part%20is%2050mm%20long%2C%2040mm%20wide%2C%205mm%20thick.%20Add%20two%206mm%20mounting%20holes%20in%20the%20horizontal%20part%2C%2010mm%20from%20each%20edge.">Open in workbench <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="part-card reveal">
+            <div class="part-sheet">
+              <svg class="kernel-drawing" data-part="shell" viewBox="0 0 320 240" role="img" aria-label="Shell enclosure drawing">
+                <g fill="none" stroke="#fff" stroke-linejoin="round">
+                  <path stroke-width="2" d="M72 150 L196 150 L246 108 L122 108 Z"/>
+                  <path stroke-width="1.8" d="M72 150 L72 92 L122 50 L246 50 L246 108 M246 50 L196 92 L196 150 M72 92 L196 92 L196 150"/>
+                  <path stroke-width="1.4" stroke-dasharray="5 4" opacity=".75" d="M86 140 L190 140 L190 102 L86 102 Z"/>
+                  <circle cx="216" cy="66" r="11" stroke-width="1.6"/>
+                </g>
+                <text class="kernel-loading" x="160" y="228" text-anchor="middle" fill="#f2ead9" font-size="11" letter-spacing="2">LOADING KERNEL…</text>
+              </svg>
+              <span class="sheet-tag mono">SHEET A-04 · ISO</span>
+            </div>
+            <h3 class="part-title serif-it">Shell Enclosure</h3>
+            <p class="part-specs mono">150 × 75 × 10 · 1.5 wall · open top<br>Ø12 camera cutout</p>
+            <a class="part-cta" href="./workbench.html?prompt=Create%20a%20rectangular%20shell%2C%20150mm%20x%2075mm%20x%2010mm%2C%201.5mm%20wall%20thickness%2C%20open%20on%20one%20side%2C%20with%20a%2012mm%20diameter%20camera%20cutout">Open in workbench <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+
+        <p class="gallery-status mono" id="galleryStatus" role="status">Projections render locally — first load fetches the WASM kernel once, then it is cached.</p>
+      </div>
+    </section>
+
+    <!-- ======================= How it works / Drawing ======================= -->
+    <section id="drawing" class="section" aria-labelledby="drawingTitle">
+      <div class="wrap drawing-layout">
+        <div class="drawing-copy">
+          <p class="section-kicker mono reveal">03 · How a part is made</p>
+          <h2 id="drawingTitle" class="section-title reveal">Words in, <em class="serif-it">drawing out.</em></h2>
+          <ol class="steps">
+            <li class="step reveal">
+              <span class="step-num mono">01</span>
+              <div>
+                <h3>Describe</h3>
+                <p>Type the part in words — or let your own LLM draft the model code. Dimensions, holes and fillets are parsed into an editable feature list.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-num mono">02</span>
+              <div>
+                <h3>Kernel builds the B-Rep</h3>
+                <p>The OpenCascade kernel, running in a Web Worker, fuses and cuts real solid geometry. Tweak any slider and it rebuilds on the spot.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-num mono">03</span>
+              <div>
+                <h3>Export</h3>
+                <p>STEP or STL for manufacturing, GLB for the web, and a dimensioned drawing sheet as SVG or PDF — all generated locally.</p>
+              </div>
+            </li>
+          </ol>
+          <a class="btn btn-cream reveal" href="./workbench.html">Try the three steps <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="drawing-panel reveal" aria-label="Example engineering drawing sheet">
+          <div class="drawing-panel-head mono">
+            <span>DWG NO. OCX-010</span><span>SPUR GEAR</span><span>REV A</span>
+          </div>
+          <div class="drawing-views">
+            <figure class="drawing-view">
+              <figcaption class="mono">TOP — Ø44 TIP · Ø10 BORE</figcaption>
+              <div id="drawingGearTop" class="drawing-gear">
+                <svg viewBox="0 0 220 160" width="100%" height="100%" aria-hidden="true" focusable="false">
+                  <g fill="none" stroke="#fff" stroke-linejoin="round">
+                    <path stroke-width="2" d="M166.6,73.2L177.9,76.2L177.9,83.8L166.6,86.8L165.9,91.0L175.8,97.3L173.4,104.6L161.7,103.9L159.8,107.8L167.2,116.8L162.7,123.0L151.8,118.8L148.8,121.8L153.0,132.7L146.8,137.2L137.8,129.8L133.9,131.7L134.6,143.4L127.3,145.8L121.0,135.9L116.8,136.6L113.8,147.9L106.2,147.9L103.2,136.6L99.0,135.9L92.7,145.8L85.4,143.4L86.1,131.7L82.2,129.8L73.2,137.2L67.0,132.7L71.2,121.8L68.2,118.8L57.3,123.0L52.8,116.8L60.2,107.8L58.3,103.9L46.6,104.6L44.2,97.3L54.1,91.0L53.4,86.8L42.1,83.8L42.1,76.2L53.4,73.2L54.1,69.0L44.2,62.7L46.6,55.4L58.3,56.1L60.2,52.2L52.8,43.2L57.3,37.0L68.2,41.2L71.2,38.2L67.0,27.3L73.2,22.8L82.2,30.2L86.1,28.3L85.4,16.6L92.7,14.2L99.0,24.1L103.2,23.4L106.2,12.1L113.8,12.1L116.8,23.4L121.0,24.1L127.3,14.2L134.6,16.6L133.9,28.3L137.8,30.2L146.8,22.8L153.0,27.3L148.8,38.2L151.8,41.2L162.7,37.0L167.2,43.2L159.8,52.2L161.7,56.1L173.4,55.4L175.8,62.7L165.9,69.0Z"/>
+                    <circle cx="110" cy="80" r="16" stroke-width="1.6"/>
+                    <path d="M110 4v152M34 80h152" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>
+                  </g>
+                </svg>
+              </div>
+              <p class="drawing-dim mono">← Ø44 TIP →</p>
+            </figure>
+            <figure class="drawing-view">
+              <figcaption class="mono">FRONT — 15 THICK</figcaption>
+              <div id="drawingGearFront" class="drawing-gear drawing-gear-front">
+                <svg viewBox="0 0 220 160" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" focusable="false">
+                  <g fill="none" stroke="#fff" stroke-linejoin="round">
+                    <rect x="30" y="52" width="160" height="56" stroke-width="2"/>
+                    <path d="M30 66h160M30 94h160" stroke-width="1" stroke-dasharray="5 4" opacity=".65"/>
+                    <path d="M110 52v56" stroke-width="1.2"/>
+                  </g>
+                </svg>
+              </div>
+              <p class="drawing-dim mono">← 20T · 15 THICK →</p>
+            </figure>
+          </div>
+          <table class="title-block mono" aria-label="Drawing title block">
+            <tr><th scope="row">DRAWN</th><td>OpenCadX</td><th scope="row">SCALE</th><td>FIT</td></tr>
+            <tr><th scope="row">UNITS</th><td>mm</td><th scope="row">SHEET</th><td>01</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= LLM ======================= -->
+    <section id="llm" class="section section-deep" aria-labelledby="llmTitle">
+      <div class="wrap llm-layout">
+        <div class="reveal">
+          <p class="section-kicker mono">04 · Language models</p>
+          <h2 id="llmTitle" class="section-title">Bring your <em class="serif-it">own model.</em></h2>
+          <p class="section-lede">Point OpenCadX at any OpenAI-compatible endpoint — OpenAI, OpenRouter, Ollama on localhost, LM Studio, or your own gateway. The model writes Replicad code; the kernel executes it right here.</p>
+          <ul class="llm-points">
+            <li>Your API key stays in your browser’s <code>localStorage</code> and is sent only to the endpoint you choose.</li>
+            <li>No OpenCadX server sits in the middle — and no account is needed either way.</li>
+            <li>Prefer privacy? Skip the LLM entirely and use the built-in local parser.</li>
+          </ul>
+          <a class="btn btn-cream btn-lg" href="./workbench.html?settings=1">Configure LLM <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="llm-panel reveal" aria-hidden="true">
+          <div class="llm-panel-head mono"><span>LLM CONNECTION</span><span class="llm-panel-dot"></span></div>
+          <dl class="llm-fields mono">
+            <div><dt>Endpoint</dt><dd>http://localhost:11434/v1</dd></div>
+            <div><dt>Model</dt><dd>your-local-model</dd></div>
+            <div><dt>API key</dt><dd>stored locally only</dd></div>
+            <div><dt>Kernel</dt><dd>OpenCascade WASM · in-tab</dd></div>
+          </dl>
+          <p class="llm-panel-note mono">MODEL WRITES CODE → KERNEL BUILDS PART → YOU TWEAK SLIDERS</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= FAQ ======================= -->
+    <section id="faq" class="section" aria-labelledby="faqTitle">
+      <div class="wrap faq-wrap">
+        <p class="section-kicker mono reveal">05 · Questions</p>
+        <h2 id="faqTitle" class="section-title reveal">Straight <em class="serif-it">answers.</em></h2>
+
+        <div class="faq-list reveal">
+          <details>
+            <summary>Do I need an account or a server?</summary>
+            <p>No. OpenCadX is a set of static files: open <code>index.html</code> (or serve the folder) and everything — parsing, kernel, exports — runs in your browser. Settings and branches are kept in <code>localStorage</code>. The only network calls are the page’s own fonts and, if you configure one, your chosen LLM endpoint.</p>
+          </details>
+          <details>
+            <summary>Which LLM endpoints work?</summary>
+            <p>Anything that speaks the OpenAI chat-completions API: OpenAI, OpenRouter, Ollama (<code>http://localhost:11434/v1</code>), LM Studio and similar gateways. Enter the base URL, model name and key in the workbench’s LLM settings — the key never leaves your browser except to that endpoint. No endpoint configured? The local keyword parser handles common parts on its own.</p>
+          </details>
+          <details>
+            <summary>What can it model?</summary>
+            <p>Brackets, gears, flanges, enclosures and plates model cleanly from a sentence, and the feature tree covers boxes, cylinders, spheres, sketch extrudes, revolves, holes, fillets, chamfers, shells and patterns for everything else. The local parser is honest about its limits — unusual requests fall back to a plain plate with guidance, and free-form shapes are best expressed as a Code feature or via your LLM.</p>
+          </details>
+          <details>
+            <summary>Which export formats are supported?</summary>
+            <p>STEP and STL come straight from the OpenCascade B-Rep; GLB for web viewers, plus SVG/PDF engineering drawings and a JSON project file you can re-import. All five are generated locally — nothing is uploaded.</p>
+          </details>
+          <details>
+            <summary>Is it really free and open?</summary>
+            <p>Yes. OpenCadX itself is Apache-2.0. The vendored CAD kernel ships under its upstream notices (Replicad/OpenCascade, MIT/LGPL) — see the <a href="./LICENSE">license file</a> and the <code>vendor/</code> licences in the repository. No tracking, no telemetry, no paywall.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- ======================= Status bar ======================= -->
-  <footer id="statusBar" class="status-bar" role="status" aria-live="polite">OpenCadX ready — describe a part or add a feature to begin.</footer>
-
-  <!-- ======================= Drawing dialog ======================= -->
-  <dialog id="drawingDialog" class="drawing-dialog" aria-labelledby="drawingDialogTitle">
-    <div class="drawing-dialog-head">
-      <h2 id="drawingDialogTitle" class="dialog-title">Technical drawing</h2>
-      <label class="visually-hidden" for="drawingTitle">Drawing title</label>
-      <input id="drawingTitle" class="drawing-title-input" type="text" placeholder="Drawing title" autocomplete="off" aria-label="Drawing title">
-      <div class="dialog-actions">
-        <button id="downloadDrawingBtn" class="btn btn-ghost btn-sm" type="button">Download SVG</button>
-        <button id="printDrawingBtn" class="btn btn-ghost btn-sm" type="button">Print</button>
-        <button id="closeDrawingBtn" class="btn btn-primary btn-sm" type="button">Close</button>
+  <!-- ======================= Footer ======================= -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="./index.html" aria-label="OpenCadX home">
+          <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+            <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="#f2ead9" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="#f2ead9" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+          <span class="brand-name">OpenCadX</span>
+        </a>
+        <p class="footer-tagline">Blueprint style. <em class="serif-it">Real kernel.</em></p>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="./workbench.html">Workbench</a>
+          <a href="https://github.com/Shreeshinator/open-cadx" rel="noopener">GitHub</a>
+          <a href="./LICENSE">License · Apache-2.0</a>
+        </nav>
       </div>
+      <table class="title-block mono footer-title-block" aria-label="Drawing title block">
+        <tr><th scope="row">DRAWN</th><td>OpenCadX</td><th scope="row">SCALE</th><td>FIT</td></tr>
+        <tr><th scope="row">UNITS</th><td>mm</td><th scope="row">SHEET</th><td>01</td></tr>
+        <tr><th scope="row">KERNEL</th><td>OpenCascade WASM</td><th scope="row">REV</th><td>A</td></tr>
+      </table>
     </div>
-    <div id="drawingSvgWrap" class="drawing-svg-wrap" aria-label="Generated technical drawing"></div>
-  </dialog>
+    <div class="wrap footer-base mono">
+      <span>© <span id="year">2026</span> OpenCadX contributors</span>
+      <span>Static files · Local kernel · Your geometry stays yours</span>
+    </div>
+  </footer>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/landing.js"></script>
 </body>
 </html>
