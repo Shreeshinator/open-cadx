@@ -148,13 +148,12 @@
           <article class="guide-step guide-wide reveal">
             <span class="guide-num mono" aria-hidden="true">01</span>
             <h3>Start the servers</h3>
-            <div class="terminal-block guide-term" role="img" aria-label="Terminal: cd open-cadx, python3 -m http.server 8000 in terminal 1, pip install build123d once, then python3 backend/server.py in terminal 2">
+            <div class="terminal-block guide-term" role="img" aria-label="Terminal: cd open-cadx, pip install build123d once, then ./launch.sh starts both servers and opens the browser">
               <p><span class="term-prompt">$</span> cd open-cadx</p>
-              <p><span class="term-prompt">$</span> python3 -m http.server 8000 <span class="term-dim"># terminal 1 — the app</span></p>
               <p><span class="term-prompt">$</span> pip3 install --user --break-system-packages build123d <span class="term-dim"># once, only for backend</span></p>
-              <p><span class="term-prompt">$</span> python3 backend/server.py <span class="term-dim"># terminal 2 — optional backend :8765</span></p>
+              <p><span class="term-prompt">$</span> ./launch.sh <span class="term-dim"># both servers + opens your browser · Ctrl+C stops both</span></p>
             </div>
-            <p>Two terminals. The static server is required; the backend is optional (browser kernel works without it).</p>
+            <p><code>launch.sh</code> starts the app server <em>and</em> the optional backend together and opens the landing page. Prefer manual? Run them yourself in two terminals instead: <code>python3 -m http.server 8000</code> (required) and <code>python3 backend/server.py</code> (optional — the browser kernel works without it).</p>
             <p>Don’t open the files via <code>file://</code> — the kernel and workers need <code>http://localhost:8000</code>.</p>
           </article>
 
