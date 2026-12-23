@@ -197,7 +197,7 @@ viewportEl.prepend(renderer.domElement);
 renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101114);
+scene.background = new THREE.Color(0x0e0f12);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 20000);
 camera.position.set(140, 110, 140);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -218,7 +218,7 @@ const rim = new THREE.DirectionalLight(0x9a9daa, 0.5);
 rim.position.set(-140, 60, -120);
 scene.add(rim);
 
-const grid = new THREE.GridHelper(400, 40, 0x26282f, 0x1a1b1f);
+const grid = new THREE.GridHelper(400, 40, 0x2a2d36, 0x1a1b1f);
 grid.material.transparent = true;
 grid.material.opacity = 0.55;
 scene.add(grid);
@@ -339,7 +339,7 @@ function renderTree() {
   }
   ol.innerHTML = state.features.map((f, i) => {
     const sel = f.id === state.selectedId;
-    return `<li class="tree-row${sel ? ' selected' : ''}${f.suppressed ? ' suppressed' : ''}" data-id="${esc(f.id)}" aria-selected="${sel}">
+    return `<li class="tree-row${sel ? ' selected' : ''}${f.suppressed ? ' suppressed' : ''}" draggable="true" data-id="${esc(f.id)}" aria-selected="${sel}">
       <button type="button" class="tree-select tree-main" data-action="select" data-id="${esc(f.id)}" title="Edit feature">
         <span class="tree-icon" aria-hidden="true">${TYPE_ICONS[f.type] || TYPE_ICONS.box}</span>
         <span class="tree-label">${esc(f.name || f.type)}${f.suppressed ? ' (suppressed)' : ''}</span>
@@ -384,7 +384,25 @@ function renderParams() {
   const panel = $('paramsPanel');
   const f = selectedFeature();
   if (!f) {
-    panel.innerHTML = '<p class="panel-placeholder">Select a feature in the tree to edit its parameters here.</p>';
+    const dims = currentBBox
+      ? `${fmt(currentBBox.max[0] - currentBBox.min[0])} × ${fmt(currentBBox.max[1] - currentBBox.min[1])} × ${fmt(currentBBox.max[2] - currentBBox.min[2])} mm`
+      : '—';
+    const vol = currentVolume != null && Number.isFinite(currentVolume) ? `${fmt(currentVolume / 1000, 2)} cm³` : '—';
+    const engineLabel = isBackendEngine() ? 'Backend (build123d)' : 'Browser (OpenCascade WASM)';
+    panel.innerHTML = `<div class="design-summary">
+      <p class="design-summary-title">Design summary</p>
+      <dl class="summary-list">
+        <div class="summary-row"><dt>Features</dt><dd>${state.features.length}</dd></div>
+        <div class="summary-row"><dt>Overall size</dt><dd>${dims}</dd></div>
+        <div class="summary-row"><dt>Volume</dt><dd>${vol}</dd></div>
+        <div class="summary-row"><dt>CAD kernel</dt><dd>${engineLabel}</dd></div>
+      </dl>
+      <ul class="summary-tips">
+        <li>Select a feature in the tree to edit its parameters here.</li>
+        <li>Drag a slider to resize it — or drag tree rows to reorder them.</li>
+        <li>Press Ctrl+Enter in the prompt box to build quickly.</li>
+      </ul>
+    </div>`;
     updateCodeView();
     return;
   }
@@ -520,6 +538,84 @@ $('featureTree')?.addEventListener('click', (e) => {
   } else { undoStack.pop(); refreshUndoButtons(); return; }
   renderTree(); scheduleRebuild(true); schedulePersist();
 });
+
+/* feature tree drag-to-reorder (delegation) */
+let dragId = null;
+let dragOverRow = null;
+let dragBefore = true;
+let dragFromAction = false;
+function clearDragOver() {
+  document.querySelectorAll('#featureTree .tree-row.drag-over-top, #featureTree .tree-row.drag-over-bottom')
+    .forEach((el) => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+  dragOverRow = null;
+}
+function clearDragState() {
+  clearDragOver();
+  document.querySelectorAll('#featureTree .tree-row.dragging').forEach((el) => el.classList.remove('dragging'));
+  dragId = null;
+  dragFromAction = false;
+}
+const featureTreeEl = $('featureTree');
+featureTreeEl?.addEventListener('mousedown', (e) => {
+  dragFromAction = !!e.target.closest?.('button.tree-action');
+});
+featureTreeEl?.addEventListener('dragstart', (e) => {
+  if (e.target.closest?.('button.tree-action') || dragFromAction) {
+    e.preventDefault();
+    dragFromAction = false;
+    return;
+  }
+  const row = e.target.closest?.('.tree-row');
+  if (!row || !row.dataset.id) return;
+  dragId = row.dataset.id;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragId); } catch { /* ignore */ }
+  }
+  row.classList.add('dragging');
+});
+featureTreeEl?.addEventListener('dragover', (e) => {
+  const row = e.target.closest?.('.tree-row');
+  if (!row || !dragId) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  if (row.dataset.id === dragId) { clearDragOver(); return; }
+  const rect = row.getBoundingClientRect();
+  const before = e.clientY < rect.top + rect.height / 2;
+  document.querySelectorAll('#featureTree .tree-row.drag-over-top, #featureTree .tree-row.drag-over-bottom')
+    .forEach((el) => { if (el !== row) el.classList.remove('drag-over-top', 'drag-over-bottom'); });
+  row.classList.toggle('drag-over-top', before);
+  row.classList.toggle('drag-over-bottom', !before);
+  dragOverRow = row;
+  dragBefore = before;
+});
+featureTreeEl?.addEventListener('dragleave', (e) => {
+  const row = e.target.closest?.('.tree-row');
+  if (!row) return;
+  if (e.relatedTarget && row.contains(e.relatedTarget)) return;
+  row.classList.remove('drag-over-top', 'drag-over-bottom');
+  if (dragOverRow === row) dragOverRow = null;
+});
+featureTreeEl?.addEventListener('drop', (e) => {
+  const row = e.target.closest?.('.tree-row');
+  if (!row || !dragId) { clearDragState(); return; }
+  e.preventDefault();
+  const targetId = row.dataset.id;
+  const rect = row.getBoundingClientRect();
+  const before = dragOverRow === row ? dragBefore : e.clientY < rect.top + rect.height / 2;
+  const fromIndex = state.features.findIndex((f) => f.id === dragId);
+  const toIndex = state.features.findIndex((f) => f.id === targetId);
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) { clearDragState(); return; }
+  if ((before && toIndex === fromIndex + 1) || (!before && toIndex === fromIndex - 1)) { clearDragState(); return; }
+  pushUndo();
+  const [moved] = state.features.splice(fromIndex, 1);
+  let insertAt = state.features.findIndex((f) => f.id === targetId);
+  if (!before) insertAt += 1;
+  state.features.splice(insertAt, 0, moved);
+  clearDragState();
+  renderTree(); scheduleRebuild(true); schedulePersist();
+});
+featureTreeEl?.addEventListener('dragend', () => { clearDragState(); });
 
 /* add-feature toolbar */
 document.querySelectorAll('[data-add]').forEach((btn) => {
@@ -820,7 +916,7 @@ document.addEventListener('click', (e) => {
 });
 if (Array.isArray(EXAMPLE_PROMPTS) && !$('promptExamples')?.children.length) {
   $('promptExamples').innerHTML = EXAMPLE_PROMPTS.map((t) =>
-    `<button class="chip" type="button" data-example="${esc(t)}">${esc(t.slice(0, 28))}…</button>`).join('');
+    `<button class="chip" type="button" title="${esc(t)}" data-example="${esc(t)}">${esc(t.slice(0, 28))}…</button>`).join('');
 }
 
 /* ---------------- header: project, branches, new ---------------- */
@@ -1135,6 +1231,14 @@ function updateBackendStatusHint() {
   const engine = $('kernelEngine')?.value || backendSettings.engine;
   backendStatus(engineHintText(engine), 'muted');
 }
+export function updateEngineHint(engine) {
+  const el = $('engineHint');
+  if (!el) return;
+  const eng = engine || backendSettings?.engine || 'browser';
+  el.textContent = eng === 'backend'
+    ? 'CAD kernel: Local build123d backend (127.0.0.1:8765).'
+    : 'CAD kernel: Browser (OpenCascade WASM) — no server needed.';
+}
 function populateBackendFields() {
   try { backendSettings = loadBackendSettings(); } catch { /* keep current */ }
   if ($('kernelEngine')) $('kernelEngine').value = backendSettings.engine || 'browser';
@@ -1220,6 +1324,7 @@ function openLlmDialog() {
 }
 $('llmSettingsBtn')?.addEventListener('click', openLlmDialog);
 $('llmCloseBtn')?.addEventListener('click', () => $('llmDialog')?.close());
+$('llmDialog')?.addEventListener('close', () => updateEngineHint(backendSettings.engine));
 $('llmSaveBtn')?.addEventListener('click', () => {
   const prevEngine = backendSettings.engine;
   try {
@@ -1232,6 +1337,7 @@ $('llmSaveBtn')?.addEventListener('click', () => {
   llmStatus('Saved. Close and Build with “Use my LLM” on.', 'ok');
   setStatus('LLM settings saved.');
   updateBackendStatusHint();
+  updateEngineHint(backendSettings.engine);
   if (backendSettings.engine !== prevEngine) {
     updateCodeView(true);
     if (isBackendEngine()) {
@@ -1257,6 +1363,7 @@ $('llmClearBtn')?.addEventListener('click', () => {
   if ($('backendUrl')) $('backendUrl').value = cleared.backendUrl || 'http://127.0.0.1:8765';
   llmStatus('Cleared — the local prompt parser is used. Backend reset to browser defaults.', 'muted');
   updateBackendStatusHint();
+  updateEngineHint(backendSettings.engine);
   if (prevEngine !== backendSettings.engine) {
     updateCodeView(true);
     ensureKernel().then((ok) => { if (ok) rebuild(); });
@@ -1264,7 +1371,7 @@ $('llmClearBtn')?.addEventListener('click', () => {
 });
 $('llmPreset')?.addEventListener('change', onPresetChange);
 $('llmEndpoint')?.addEventListener('input', (e) => { syncPresetFromEndpoint(e.target.value); });
-$('kernelEngine')?.addEventListener('change', () => { updateBackendStatusHint(); });
+$('kernelEngine')?.addEventListener('change', (e) => { updateBackendStatusHint(); updateEngineHint(e.target.value); });
 $('backendTestBtn')?.addEventListener('click', async () => {
   const btn = $('backendTestBtn');
   if (btn) btn.disabled = true;
@@ -1301,6 +1408,13 @@ $('llmTestBtn')?.addEventListener('click', async () => {
   }
 });
 
+/* ---------------- shortcuts dialog ---------------- */
+$('shortcutsBtn')?.addEventListener('click', () => {
+  const dlg = $('shortcutsDialog');
+  if (dlg && !dlg.open) dlg.showModal();
+});
+$('shortcutsCloseBtn')?.addEventListener('click', () => $('shortcutsDialog')?.close());
+
 /* ---------------- keyboard ---------------- */
 document.addEventListener('keydown', (e) => {
   const tag = (e.target?.tagName || '').toLowerCase();
@@ -1314,6 +1428,25 @@ document.addEventListener('keydown', (e) => {
     if (i >= 0) state.features.splice(i, 1);
     state.selectedId = state.features[0]?.id || null;
     renderTree(); scheduleRebuild(true); schedulePersist();
+  }
+  /* Single-key shortcuts: only when not typing, not with modifiers, and
+     not while a dialog is open (Escape closes dialogs natively). */
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (e.key >= '1' && e.key <= '4') {
+    const view = ['iso', 'top', 'front', 'right'][Number(e.key) - 1];
+    document.querySelector(`#viewBar [data-view="${view}"]`)?.click();
+    return;
+  }
+  const shortcutKey = e.key.toLowerCase();
+  if (shortcutKey === 'f') {
+    if (currentBBox) fitCamera(currentBBox);
+  } else if (shortcutKey === 'g') {
+    const t = $('gridToggle');
+    if (t) { t.checked = !t.checked; t.dispatchEvent(new Event('change', { bubbles: true })); }
+  } else if (shortcutKey === 'e') {
+    const t = $('edgesToggle');
+    if (t) { t.checked = !t.checked; t.dispatchEvent(new Event('change', { bubbles: true })); }
   }
 });
 
@@ -1334,6 +1467,7 @@ async function init() {
   renderTree();
   updateCodeView(true);
   refreshUndoButtons();
+  updateEngineHint();
   let ok = false;
   if (isBackendEngine()) {
     try { await backendHealth(backendSettings.backendUrl); } catch { /* failure is shown on rebuild */ }

@@ -130,16 +130,31 @@
       <div class="wrap">
         <p class="section-kicker mono reveal">00 · Getting started</p>
         <h2 id="guideTitle" class="section-title reveal">Up and running in <em class="serif-it">two minutes.</em></h2>
-        <p class="section-lede reveal">No CAD background needed. Eight short steps from an empty folder to an exported part — the workbench does the geometry.</p>
+        <p class="section-lede reveal">No CAD background needed. A few short steps from cloning the repo to an exported part — the workbench does the geometry.</p>
 
         <div class="guide-steps">
           <article class="guide-step guide-wide reveal">
+            <span class="guide-num mono" aria-hidden="true">00</span>
+            <h3>Clone the repo</h3>
+            <p class="guide-facts guide-prereq mono">You need: git · Python 3.10+ (<code>python3 --version</code>) · a modern browser (Chrome/Brave/Edge/Firefox). Node is NOT required.</p>
+            <div class="terminal-block guide-term" role="img" aria-label="Terminal: git clone over SSH, or the HTTPS clone line instead, then cd open-cadx">
+              <p><span class="term-prompt">$</span> git clone git@github.com:Shreeshinator/open-cadx.git <span class="term-dim"># SSH</span></p>
+              <p><span class="term-prompt">$</span> git clone https://github.com/Shreeshinator/open-cadx.git <span class="term-dim"># HTTPS — pick ONE clone line</span></p>
+              <p><span class="term-prompt">$</span> cd open-cadx</p>
+            </div>
+            <p>No git? Download the ZIP from <code>github.com/Shreeshinator/open-cadx</code> → Code → Download ZIP, unzip, cd into it.</p>
+          </article>
+
+          <article class="guide-step guide-wide reveal">
             <span class="guide-num mono" aria-hidden="true">01</span>
             <h3>Start the servers</h3>
-            <div class="terminal-block guide-term" role="img" aria-label="Terminal: python3 -m http.server 8000 for the app, and optionally python3 backend/server.py for the local backend">
-              <p><span class="term-prompt">$</span> python3 -m http.server 8000 <span class="term-dim"># the app — landing + workbench</span></p>
-              <p><span class="term-prompt">$</span> python3 backend/server.py <span class="term-dim"># optional local backend (pip install build123d first)</span></p>
+            <div class="terminal-block guide-term" role="img" aria-label="Terminal: cd open-cadx, python3 -m http.server 8000 in terminal 1, pip install build123d once, then python3 backend/server.py in terminal 2">
+              <p><span class="term-prompt">$</span> cd open-cadx</p>
+              <p><span class="term-prompt">$</span> python3 -m http.server 8000 <span class="term-dim"># terminal 1 — the app</span></p>
+              <p><span class="term-prompt">$</span> pip3 install --user --break-system-packages build123d <span class="term-dim"># once, only for backend</span></p>
+              <p><span class="term-prompt">$</span> python3 backend/server.py <span class="term-dim"># terminal 2 — optional backend :8765</span></p>
             </div>
+            <p>Two terminals. The static server is required; the backend is optional (browser kernel works without it).</p>
             <p>Don’t open the files via <code>file://</code> — the kernel and workers need <code>http://localhost:8000</code>.</p>
           </article>
 
@@ -147,7 +162,7 @@
             <span class="guide-num mono" aria-hidden="true">02</span>
             <h3>Open the workbench</h3>
             <p><a class="btn btn-ghost guide-btn" href="./workbench.html">Open the workbench <span aria-hidden="true">→</span></a></p>
-            <p>First load downloads the ~23 MB kernel once, then it’s cached. The status pill at the top-right says <strong>Kernel ready</strong> when it’s live.</p>
+            <p>Top-right pill turns green: <strong>Kernel ready</strong> (first load fetches ~23 MB once, then cached). If it stays on Kernel loading, check troubleshooting below.</p>
           </article>
 
           <article class="guide-step reveal">
@@ -210,6 +225,18 @@
           <details>
             <summary>Backend unreachable?</summary>
             <p>Start <code>python3 backend/server.py</code>, check port 8765, then use <strong>Test backend</strong> in settings.</p>
+          </details>
+          <details>
+            <summary>Port already in use?</summary>
+            <p><code>python3 -m http.server 8001</code>, then open <code>http://localhost:8001</code>. Backend: <code>python3 backend/server.py --port 8766</code>, and set Backend URL in LLM settings.</p>
+          </details>
+          <details>
+            <summary>pip install fails / externally-managed environment?</summary>
+            <p>Re-run pip3 with <code>--break-system-packages</code>, or use a venv: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>.</p>
+          </details>
+          <details>
+            <summary>git clone permission denied (SSH)?</summary>
+            <p>Use the HTTPS clone line above, or add an SSH key at <code>github.com/settings/keys</code>.</p>
           </details>
         </div>
       </div>

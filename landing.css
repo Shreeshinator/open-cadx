@@ -1053,6 +1053,10 @@ code { font-family: var(--font-mono); font-size: .86em; }
   line-height: 1.8;
   color: var(--ink-faint);
 }
+.guide-prereq {
+  text-transform: none;
+  letter-spacing: .02em;
+}
 .guide-link {
   display: inline-flex;
   align-items: center;

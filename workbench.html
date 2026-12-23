@@ -60,12 +60,12 @@
 
     <div class="header-group export-group" role="group" aria-label="Export">
       <span class="export-label" aria-hidden="true">Export</span>
-      <button id="exportStep" class="btn btn-ghost btn-sm" type="button">STEP</button>
-      <button id="exportStl" class="btn btn-ghost btn-sm" type="button">STL</button>
-      <button id="exportGlb" class="btn btn-ghost btn-sm" type="button">GLB</button>
-      <button id="exportDrawing" class="btn btn-ghost btn-sm" type="button">Drawing</button>
-      <button id="exportPng" class="btn btn-ghost btn-sm" type="button">PNG</button>
-      <button id="exportJson" class="btn btn-ghost btn-sm" type="button">JSON</button>
+      <button id="exportStep" class="btn btn-ghost btn-sm" type="button" title="Export STEP (manufacturing)">STEP</button>
+      <button id="exportStl" class="btn btn-ghost btn-sm" type="button" title="Export STL (3D printing)">STL</button>
+      <button id="exportGlb" class="btn btn-ghost btn-sm" type="button" title="Export GLB (3D model)">GLB</button>
+      <button id="exportDrawing" class="btn btn-ghost btn-sm" type="button" title="Export technical drawing (SVG)">Drawing</button>
+      <button id="exportPng" class="btn btn-ghost btn-sm" type="button" title="Export PNG (preview image)">PNG</button>
+      <button id="exportJson" class="btn btn-ghost btn-sm" type="button" title="Export JSON (project)">JSON</button>
     </div>
 
     <div class="header-sep" aria-hidden="true"></div>
@@ -74,6 +74,7 @@
       <label id="importLabel" class="btn btn-ghost btn-sm import-label" for="importFile" title="Import a project JSON file">Import</label>
       <input id="importFile" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Import project JSON file">
       <a class="btn btn-ghost btn-sm" href="./index.html#guide" title="Getting started guide">Guide</a>
+      <button id="shortcutsBtn" class="btn btn-ghost btn-sm" type="button" title="Keyboard shortcuts">Shortcuts</button>
       <button id="llmSettingsBtn" class="btn btn-ghost btn-sm" type="button" title="Configure an OpenAI-compatible LLM endpoint and API key">LLM settings</button>
       <span id="kernelStatus" class="kernel-status" data-state="loading" role="status" aria-label="CAD kernel status"><span class="status-dot" aria-hidden="true"></span>Kernel loading</span>
     </div>
@@ -96,13 +97,14 @@
           <span class="toggle-track" aria-hidden="true"></span>
           <span class="toggle-text">Use my LLM <span class="hint">(OpenAI-compatible — needs endpoint + key)</span></span>
         </label>
+        <p class="hint engine-hint" id="engineHint">CAD kernel: Browser (OpenCascade WASM) — no server needed.</p>
         <div id="promptExamples" class="prompt-examples" role="group" aria-label="Example prompts">
-          <button class="chip" type="button" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
-          <button class="chip" type="button" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
-          <button class="chip" type="button" data-example="A cylindrical knob 34 mm diameter and 18 mm tall with a chamfered top edge">Knob</button>
-          <button class="chip" type="button" data-example="A hollow electronics enclosure 90 × 60 × 25 mm with a 2 mm shell and rounded corners">Enclosure</button>
-          <button class="chip" type="button" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
-          <button class="chip" type="button" data-example="A stepped shaft made by revolving a profile, 70 mm long with Ø12 and Ø20 sections">Stepped shaft</button>
+          <button class="chip" type="button" title="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
+          <button class="chip" type="button" title="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
+          <button class="chip" type="button" title="A cylindrical knob 34 mm diameter and 18 mm tall with a chamfered top edge" data-example="A cylindrical knob 34 mm diameter and 18 mm tall with a chamfered top edge">Knob</button>
+          <button class="chip" type="button" title="A hollow electronics enclosure 90 × 60 × 25 mm with a 2 mm shell and rounded corners" data-example="A hollow electronics enclosure 90 × 60 × 25 mm with a 2 mm shell and rounded corners">Enclosure</button>
+          <button class="chip" type="button" title="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
+          <button class="chip" type="button" title="A stepped shaft made by revolving a profile, 70 mm long with Ø12 and Ø20 sections" data-example="A stepped shaft made by revolving a profile, 70 mm long with Ø12 and Ø20 sections">Stepped shaft</button>
         </div>
         <p class="hint">Tip: mention overall size, holes, fillets and patterns. Edit any feature afterwards in the tree.</p>
       </section>
@@ -110,18 +112,18 @@
       <section class="card tree-card" aria-labelledby="treeHeading">
         <h2 id="treeHeading" class="card-title">Feature tree</h2>
         <div class="add-toolbar" role="group" aria-label="Add feature">
-          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>Box</span></button>
-          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Cylinder</span></button>
-          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span>Sphere</span></button>
-          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/><path d="m12 7 5 5"/></svg><span>Sketch</span></button>
-          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg><span>Hole</span></button>
-          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4H8a4 4 0 0 0-4 4v12"/><path d="M20 12H12a4 4 0 0 0-4 4v4"/></svg><span>Fillet</span></button>
-          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V4h7l9 9v7Z"/><path d="m11 4 9 9"/></svg><span>Chamfer</span></button>
-          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v11h16V9"/><path d="M8 9v7h8V9"/><path d="M4 9h16"/></svg><span>Shell</span></button>
-          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg><span>Revolve</span></button>
-          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></g></svg><span>Linear</span></button>
-          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.5"/><circle cx="16.9" cy="7.1" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="16.9" cy="16.9" r="1.5"/><circle cx="12" cy="19" r="1.5"/><circle cx="7.1" cy="16.9" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="7.1" cy="7.1" r="1.5"/></g></svg><span>Circular</span></button>
-          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg><span>Code</span></button>
+          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature" title="Add box"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>Box</span></button>
+          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature" title="Add cylinder"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Cylinder</span></button>
+          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature" title="Add sphere"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span>Sphere</span></button>
+          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature" title="Add sketch"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/><path d="m12 7 5 5"/></svg><span>Sketch</span></button>
+          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature" title="Add hole"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg><span>Hole</span></button>
+          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature" title="Add fillet"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4H8a4 4 0 0 0-4 4v12"/><path d="M20 12H12a4 4 0 0 0-4 4v4"/></svg><span>Fillet</span></button>
+          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature" title="Add chamfer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V4h7l9 9v7Z"/><path d="m11 4 9 9"/></svg><span>Chamfer</span></button>
+          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature" title="Add shell"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v11h16V9"/><path d="M8 9v7h8V9"/><path d="M4 9h16"/></svg><span>Shell</span></button>
+          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature" title="Add revolve"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg><span>Revolve</span></button>
+          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature" title="Add linear pattern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></g></svg><span>Linear</span></button>
+          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature" title="Add circular pattern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.5"/><circle cx="16.9" cy="7.1" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="16.9" cy="16.9" r="1.5"/><circle cx="12" cy="19" r="1.5"/><circle cx="7.1" cy="16.9" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="7.1" cy="7.1" r="1.5"/></g></svg><span>Circular</span></button>
+          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature" title="Add code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg><span>Code</span></button>
         </div>
         <ol id="featureTree" class="feature-tree" aria-label="Model feature tree">
           <li class="tree-empty">No features yet — add one above or build from a prompt.</li>
@@ -176,9 +178,9 @@
           <p class="empty-title">Start with a prompt</p>
           <p class="empty-hint">Describe a part on the left and click <strong>Build part</strong> — or try an example:</p>
           <div class="empty-actions" role="group" aria-label="Example prompts">
-            <button class="chip" type="button" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
-            <button class="chip" type="button" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
-            <button class="chip" type="button" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
+            <button class="chip" type="button" title="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
+            <button class="chip" type="button" title="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
+            <button class="chip" type="button" title="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
           </div>
           <p class="empty-small">or use the feature buttons on the left</p>
         </div>
@@ -326,6 +328,28 @@
         <button id="llmClearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
         <button id="llmSaveBtn" class="btn btn-primary btn-sm" type="button">Save settings</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- ======================= Shortcuts dialog ======================= -->
+  <dialog id="shortcutsDialog" class="drawing-dialog" aria-labelledby="shortcutsTitle">
+    <div class="drawing-dialog-head">
+      <h2 id="shortcutsTitle" class="dialog-title">Keyboard shortcuts</h2>
+      <div class="dialog-actions">
+        <button id="shortcutsCloseBtn" class="btn btn-primary btn-sm" type="button">Close</button>
+      </div>
+    </div>
+    <div class="shortcuts-body">
+      <ul class="shortcut-list">
+        <li><span>Build prompt</span><kbd>Ctrl+Enter</kbd></li>
+        <li><span>Undo / redo</span><kbd>Ctrl+Z / Ctrl+Shift+Z</kbd></li>
+        <li><span>Remove selected feature</span><kbd>Delete</kbd></li>
+        <li><span>Switch views (Iso / Top / Front / Right)</span><kbd>1–4</kbd></li>
+        <li><span>Fit view</span><kbd>F</kbd></li>
+        <li><span>Toggle grid</span><kbd>G</kbd></li>
+        <li><span>Toggle edges</span><kbd>E</kbd></li>
+        <li><span>Reorder features</span><kbd>Drag tree rows</kbd></li>
+      </ul>
     </div>
   </dialog>
 

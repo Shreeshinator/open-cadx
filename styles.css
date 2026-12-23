@@ -2,24 +2,24 @@
    Layout: header 46px / main (300px 1fr 300px) / status bar 28px. */
 
 :root {
-  --bg: #101114;
-  --panel: #17181d;
-  --panel-2: #1d1f25;
-  --panel-3: #1d1f25;
-  --sunken: #1d1f25;
-  --border: #26282f;
-  --border-strong: #34363f;
-  --accent: #3d7bfd;
-  --accent-hover: #346fe8;
-  --accent-soft: rgba(61, 123, 253, .14);
+  --bg: #0e0f12;
+  --panel: #171a20;
+  --panel-2: #1e2129;
+  --panel-3: #1e2129;
+  --sunken: #1e2129;
+  --border: #2a2d36;
+  --border-strong: #353945;
+  --accent: #4f83ff;
+  --accent-hover: #4476e8;
+  --accent-soft: rgba(79, 131, 255, .14);
   --text: #e6e7ea;
   --text-dim: #9a9daa;
   --text-faint: #6f7280;
   --success: #4bb27a;
   --warning: #d9a441;
   --danger: #e06c6c;
-  --input-bg: #1d1f25;
-  --radius: 8px;
+  --input-bg: #1e2129;
+  --radius: 10px;
   --radius-sm: 6px;
   --header-h: 46px;
   --status-h: 28px;
@@ -100,6 +100,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 0 12px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 var(--border);
   white-space: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
@@ -202,6 +203,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--radius-sm);
   color: var(--text);
   padding: 6px 12px;
+  min-height: 30px;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -231,7 +233,8 @@ a.btn { text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px; height: 28px;
+  width: 30px; height: 30px;
+  min-height: 30px;
   padding: 0;
   background: transparent;
   border: 1px solid transparent;
@@ -285,7 +288,7 @@ a.btn { text-decoration: none; }
   flex: 0 0 auto;
 }
 .kernel-status[data-state="ready"] { color: var(--success); background: rgba(75, 178, 122, .08); border-color: rgba(75, 178, 122, .25); }
-.kernel-status[data-state="error"] { color: var(--danger); background: rgba(224, 108, 108, .08); border-color: rgba(224, 108, 108, .3); }
+.kernel-status[data-state="error"] { color: var(--danger); background: rgba(224, 108, 108, .14); border-color: rgba(224, 108, 108, .45); }
 .kernel-status[data-state="loading"] .status-dot { animation: pulse-dot 1.1s ease-in-out infinite; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
@@ -399,7 +402,7 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   resize: vertical;
   line-height: 1.5;
 }
-.prompt-input { min-height: 76px; margin-bottom: 8px; }
+.prompt-input { min-height: 84px; font-size: 13px; line-height: 1.5; margin-bottom: 8px; }
 .code-view {
   min-height: 140px;
   font-size: 12px;
@@ -466,19 +469,26 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 /* Primary action: calm accent edge while the LLM path is armed
    (:has is progressive enhancement — older engines just skip it). */
 body:has(#useLlmToggle:checked) .prompt-card {
-  border-color: rgba(61, 123, 253, .55);
-  box-shadow: inset 0 0 0 1px rgba(61, 123, 253, .18);
+  border-color: rgba(79, 131, 255, .55);
+  box-shadow: inset 0 0 0 1px rgba(79, 131, 255, .18);
 }
-#buildBtn { font-weight: 700; padding: 8px 12px; }
+body:has(#useLlmToggle:checked) .llm-toggle {
+  border-color: var(--accent);
+  background: rgba(79, 131, 255, .08);
+}
+#buildBtn { font-weight: 600; min-height: 34px; padding: 8px 12px; }
 #promptHint { margin-top: 6px; }
 
 /* LLM toggle row (in prompt card) */
 .llm-toggle {
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  padding: 8px 10px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: 12px;
 }
+.engine-hint { margin-top: 6px; }
 .llm-toggle .toggle-text { color: var(--text-dim); }
 .llm-toggle .hint {
   margin: 0;
@@ -499,12 +509,12 @@ body:has(#useLlmToggle:checked) .prompt-card {
   border-radius: 999px;
   color: var(--text-dim);
   padding: 3px 9px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
-.chip:hover { color: var(--text); border-color: var(--border-strong); background: #23252d; }
+.chip:hover { color: #171a20; border-color: #ece5d3; background: #ece5d3; }
 
 /* ---------- feature tree ---------- */
 
@@ -580,13 +590,17 @@ body:has(#useLlmToggle:checked) .prompt-card {
   border-left: 2px solid transparent;
   border-radius: var(--radius-sm);
   padding: 3px 4px 3px 8px;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   transition: background .12s ease;
 }
 .tree-row:hover,
 .feature-row:hover,
-.tree-item:hover { background: var(--panel-2); }
+.tree-item:hover { background: var(--panel-2); cursor: grab; }
+.tree-main { cursor: pointer; }
+.tree-row.dragging { opacity: .6; }
+.tree-row.drag-over-top { box-shadow: inset 0 2px 0 var(--accent); }
+.tree-row.drag-over-bottom { box-shadow: inset 0 -2px 0 var(--accent); }
 
 .tree-row.selected,
 .feature-row.selected,
@@ -598,7 +612,7 @@ body:has(#useLlmToggle:checked) .prompt-card {
 .tree-item.active,
 .tree-row[aria-selected="true"],
 .tree-item[aria-selected="true"] {
-  background: rgba(61, 123, 253, .2);
+  background: rgba(79, 131, 255, .2);
   border-left: 2px solid var(--accent);
 }
 
@@ -707,6 +721,45 @@ body:has(#useLlmToggle:checked) .prompt-card {
   text-align: center;
 }
 
+/* Design summary shown in the parameters panel when nothing is selected. */
+.design-summary {
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.design-summary-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.summary-list { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.summary-row dt { color: var(--text-faint); }
+.summary-row dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+  text-align: right;
+}
+.summary-tips {
+  margin: 10px 0 0;
+  padding: 8px 0 0 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+.summary-tips li { margin: 2px 0; }
+
 .param-row,
 .params-row,
 .slider-row {
@@ -782,6 +835,28 @@ body:has(#useLlmToggle:checked) .prompt-card {
 }
 .viewport canvas { display: block; }
 
+/* Drafting crop marks: two corners only, above the canvas, below overlays. */
+#viewport::before {
+  content: "";
+  position: absolute;
+  top: 6px; left: 6px;
+  width: 18px; height: 18px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+  border-left: 1px solid rgba(255, 255, 255, .18);
+  pointer-events: none;
+  z-index: 2;
+}
+#viewport::after {
+  content: "";
+  position: absolute;
+  bottom: 6px; right: 6px;
+  width: 18px; height: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .18);
+  border-right: 1px solid rgba(255, 255, 255, .18);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .viewport-overlay {
   position: absolute;
   z-index: 5;
@@ -792,12 +867,11 @@ body:has(#useLlmToggle:checked) .prompt-card {
   left: 12px;
   display: flex;
   gap: 0;
-  background: rgba(23, 24, 29, .92);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: rgba(20, 22, 28, .92);
+  border: 1px solid #2c2f38;
+  border-radius: 8px;
   padding: 2px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
 }
 .view-btn {
   background: transparent;
@@ -826,13 +900,14 @@ body:has(#useLlmToggle:checked) .prompt-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(23, 24, 29, .92);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: rgba(20, 22, 28, .92);
+  border: 1px solid #2c2f38;
+  border-radius: 8px;
   padding: 9px 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
 }
+.viewport-toggles label,
+.viewport-toggles .toggle { font-size: 11px; }
 
 /* switch-style checkboxes */
 .toggle {
@@ -877,12 +952,11 @@ body:has(#useLlmToggle:checked) .prompt-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(23, 24, 29, .92);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: rgba(20, 22, 28, .92);
+  border: 1px solid #2c2f38;
+  border-radius: 8px;
   padding: 8px 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
 }
 .section-controls .field-label { margin-bottom: 0; }
 .section-range { width: 110px; flex: 0 0 auto; }
@@ -894,16 +968,15 @@ body:has(#useLlmToggle:checked) .prompt-card {
   right: 12px;
   bottom: 12px;
   max-width: 46%;
-  background: rgba(23, 24, 29, .92);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: rgba(20, 22, 28, .92);
+  border: 1px solid #2c2f38;
+  border-radius: 8px;
   padding: 7px 12px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--text-dim);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -939,7 +1012,7 @@ body:has(#useLlmToggle:checked) .prompt-card {
   box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
   color: var(--text-dim);
 }
-.empty-icon { color: var(--text-faint); margin-bottom: 2px; }
+.empty-icon { color: var(--accent); margin-bottom: 2px; }
 .empty-title {
   margin: 0;
   font-size: 15px;
@@ -1108,6 +1181,44 @@ dialog::backdrop {
 #backendStatus[data-state="error"] { color: var(--danger); }
 #backendStatus[data-state="muted"] { color: var(--text-faint); }
 
+/* ---------- shortcuts dialog ---------- */
+
+#shortcutsDialog { width: min(480px, 94vw); }
+#shortcutsDialog[open] { display: flex; flex-direction: column; }
+.shortcuts-body {
+  padding: 6px 14px 14px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.shortcut-list li:last-child { border-bottom: none; }
+.shortcut-list kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  background: var(--sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
 /* ---------- responsive: stack below viewport ---------- */
 
 @media (max-width: 1220px) {
@@ -1157,6 +1268,7 @@ dialog::backdrop {
 }
 
 @media (max-width: 760px) {
+  .viewport { min-height: 52vh; }
   /* Let the export cluster drop onto its own header row instead of
      squeezing the brand/project controls. */
   .export-group {
