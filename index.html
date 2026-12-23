@@ -12,7 +12,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./landing.css">
-  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -32,7 +31,9 @@
         <a href="#features">Features</a>
         <a href="#gallery">Gallery</a>
         <a href="#drawing">Drawing</a>
+        <a href="#backend">Backend</a>
         <a href="#llm">LLM</a>
+        <a href="#guide">Guide</a>
         <a href="#faq">FAQ</a>
       </nav>
       <a class="btn btn-cream btn-nav" href="./workbench.html">Open Design Engine</a>
@@ -44,6 +45,23 @@
     <section class="hero" aria-labelledby="heroTitle">
       <div class="hero-grid-bg" aria-hidden="true"></div>
       <div class="hero-vignette" aria-hidden="true"></div>
+      <div class="hero-gear-ghost" aria-hidden="true">
+        <svg class="gear-counter-rotor" viewBox="0 0 400 400" focusable="false">
+          <g fill="none" stroke="#f2ead9" stroke-linecap="round">
+            <circle cx="200" cy="200" r="158" stroke-width="26" stroke-dasharray="20 15" opacity=".55"/>
+            <circle cx="200" cy="200" r="128" stroke-width="1.5" stroke-dasharray="7 7" opacity=".8"/>
+            <circle cx="200" cy="200" r="88" stroke-width="1" opacity=".6"/>
+            <circle cx="200" cy="200" r="42" stroke-width="2"/>
+            <path d="M200 22v356M22 200h356" stroke-width="1" stroke-dasharray="2 8" opacity=".7"/>
+          </g>
+        </svg>
+      </div>
+      <span class="crop-mark crop-tl mono" aria-hidden="true">+</span>
+      <span class="crop-mark crop-tr mono" aria-hidden="true">+</span>
+      <span class="crop-mark crop-bl mono" aria-hidden="true">+</span>
+      <span class="crop-mark crop-br mono" aria-hidden="true">+</span>
+      <div class="hero-dim-edge" aria-hidden="true"><span class="dim-edge-label dim-edge-left mono">0</span><span class="dim-edge-label dim-edge-right mono">MAX</span></div>
+      <a class="scroll-cue mono" href="#features">SCROLL — SHEET 01 BELOW<span class="scroll-line" aria-hidden="true"></span></a>
       <div class="wrap hero-inner">
         <div class="hero-copy">
           <p class="pill-badge"><span class="pill-dot" aria-hidden="true"></span>Browser-native CAD · Open kernel</p>
@@ -107,6 +125,96 @@
       </div>
     </section>
 
+    <!-- ======================= Getting started guide ======================= -->
+    <section id="guide" class="section section-deep" aria-labelledby="guideTitle">
+      <div class="wrap">
+        <p class="section-kicker mono reveal">00 · Getting started</p>
+        <h2 id="guideTitle" class="section-title reveal">Up and running in <em class="serif-it">two minutes.</em></h2>
+        <p class="section-lede reveal">No CAD background needed. Eight short steps from an empty folder to an exported part — the workbench does the geometry.</p>
+
+        <div class="guide-steps">
+          <article class="guide-step guide-wide reveal">
+            <span class="guide-num mono" aria-hidden="true">01</span>
+            <h3>Start the servers</h3>
+            <div class="terminal-block guide-term" role="img" aria-label="Terminal: python3 -m http.server 8000 for the app, and optionally python3 backend/server.py for the local backend">
+              <p><span class="term-prompt">$</span> python3 -m http.server 8000 <span class="term-dim"># the app — landing + workbench</span></p>
+              <p><span class="term-prompt">$</span> python3 backend/server.py <span class="term-dim"># optional local backend (pip install build123d first)</span></p>
+            </div>
+            <p>Don’t open the files via <code>file://</code> — the kernel and workers need <code>http://localhost:8000</code>.</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">02</span>
+            <h3>Open the workbench</h3>
+            <p><a class="btn btn-ghost guide-btn" href="./workbench.html">Open the workbench <span aria-hidden="true">→</span></a></p>
+            <p>First load downloads the ~23 MB kernel once, then it’s cached. The status pill at the top-right says <strong>Kernel ready</strong> when it’s live.</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">03</span>
+            <h3>Describe your part</h3>
+            <div class="guide-tries">
+              <a class="guide-try" href="./workbench.html?prompt=A%20mounting%20plate%2080%20x%2050%20x%206%20mm%20with%20four%205mm%20holes%20near%20the%20corners%20and%20filleted%20edges" title="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate →</a>
+              <a class="guide-try" href="./workbench.html?prompt=Create%20a%20flange%2080mm%20diameter%2C%208mm%20thick%2C%20with%20a%2030mm%20bore%20and%20six%206mm%20bolt%20holes%20on%20a%2064mm%20bolt%20circle" title="Create a flange 80mm diameter, 8mm thick, with a 30mm bore and six 6mm bolt holes on a 64mm bolt circle">Flange →</a>
+              <a class="guide-try" href="./workbench.html?prompt=Create%20an%20L-shaped%20bracket.%20Vertical%20part%20is%2060mm%20tall%2C%2040mm%20wide%2C%205mm%20thick.%20Horizontal%20part%20is%2050mm%20long%2C%2040mm%20wide%2C%205mm%20thick.%20Add%20two%206mm%20mounting%20holes%20in%20the%20horizontal%20part%2C%2010mm%20from%20each%20edge." title="Create an L-shaped bracket, 60mm tall upright, 50mm base, 5mm thick, with two 6mm holes">L-bracket →</a>
+            </div>
+            <p>Say the size in mm, holes (count + Ø), thickness, fillets. Vague prompt = vague part.</p>
+            <p class="guide-facts mono">100×60×8 = length×width×thickness · Ø6 = hole diameter · R2 = fillet radius</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">04</span>
+            <h3>Build, then tweak</h3>
+            <p>Click <strong>Build part</strong> (or <code>Ctrl+Enter</code>). Sliders on the right change dimensions live; the feature tree (left) can suppress (eye), reorder (↑↓) or delete (×) any step, and the <code>+</code> buttons add box / cylinder / hole / fillet…</p>
+            <p>Follow-up prompts work too: “make it taller”, “add a 2mm fillet”, “remove the holes”.</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">05</span>
+            <h3>Export &amp; draw</h3>
+            <p>The Export row: <code>STEP</code> for manufacturing, <code>STL</code> for printing, <code>GLB</code> for a 3D viewer, <code>PNG</code> for a picture, <code>JSON</code> to save/share the design.</p>
+            <p><strong>Drawing</strong> makes an automatic front / top / right / iso sheet with dimensions → <strong>Download SVG</strong> or <strong>Print</strong> (PDF).</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">06</span>
+            <h3>Your work is saved</h3>
+            <p>Everything autosaves in this browser (<code>localStorage</code>). Branches are named snapshots — <strong>Save branch</strong> keeps one, <strong>New</strong> resets. Export JSON as a backup and Import it later to restore. Nothing is uploaded.</p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">07</span>
+            <h3>Optional: smarter prompts (your LLM)</h3>
+            <p>In <strong>LLM settings</strong> (top-right): pick a preset — OpenAI / OpenCode Zen / OpenCode Go / OpenRouter / Ollama local — paste your key, <strong>Test connection</strong>, <strong>Save</strong>. Then tick “Use my LLM” and describe freely. Your key never leaves your browser except to that endpoint.</p>
+            <p><a class="guide-link" href="./workbench.html?settings=1">Open LLM settings <span aria-hidden="true">→</span></a></p>
+          </article>
+
+          <article class="guide-step reveal">
+            <span class="guide-num mono" aria-hidden="true">08</span>
+            <h3>Optional: local build123d backend</h3>
+            <p>Same dialog: set <strong>CAD kernel</strong> to <em>Local build123d backend</em> (the server from step 1), then <strong>Test backend</strong>. Builds and exports then run through your machine’s build123d instead of the in-browser kernel.</p>
+            <p><a class="guide-link" href="./workbench.html?settings=1">Open kernel settings <span aria-hidden="true">→</span></a></p>
+          </article>
+        </div>
+
+        <div class="faq-list guide-trouble reveal">
+          <p class="guide-trouble-title mono">Troubleshooting</p>
+          <details>
+            <summary>Kernel stuck loading?</summary>
+            <p>Use <code>http://localhost:8000</code>, not <code>file://</code>, and give the first ~23 MB kernel download a moment — it’s cached afterwards.</p>
+          </details>
+          <details>
+            <summary>LLM says 401?</summary>
+            <p>Key, model and endpoint must match the preset — OpenCode Go needs a Go key plus a chat model.</p>
+          </details>
+          <details>
+            <summary>Backend unreachable?</summary>
+            <p>Start <code>python3 backend/server.py</code>, check port 8765, then use <strong>Test backend</strong> in settings.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================= Features ======================= -->
     <section id="features" class="section" aria-labelledby="featuresTitle">
       <div class="wrap">
@@ -116,6 +224,7 @@
 
         <div class="card-grid features-grid">
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">01</span>
             <span class="tag-chip mono">Prompt → code</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h20v13H12l-6 6Z"/><path d="M10 11h12M10 15h7"/></g></svg>
             <h3>AI Design Engine</h3>
@@ -123,6 +232,7 @@
           </article>
 
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">02</span>
             <span class="tag-chip mono">OpenCascade WASM</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4 27 11v11L16 29 5 22V11Z"/><path d="M5 11l11 6 11-6M16 17v12"/></g></svg>
             <h3>Core Kernel</h3>
@@ -130,6 +240,7 @@
           </article>
 
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">03</span>
             <span class="tag-chip mono">Live rebuild</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 22h22M8 22v-6M16 22V10M24 22v-9"/><circle cx="8" cy="22" r="2.4" fill="currentColor" stroke="none"/><circle cx="16" cy="22" r="2.4" fill="currentColor" stroke="none"/><circle cx="24" cy="22" r="2.4" fill="currentColor" stroke="none"/></g></svg>
             <h3>Parametric Live Tweaks</h3>
@@ -137,6 +248,7 @@
           </article>
 
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">04</span>
             <span class="tag-chip mono">Local branches</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="3"/><circle cx="8" cy="25" r="3"/><circle cx="24" cy="9" r="3"/><path d="M8 10v12M24 12c0 7-8 6-12 9"/></g></svg>
             <h3>Git for CAD</h3>
@@ -144,6 +256,7 @@
           </article>
 
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">05</span>
             <span class="tag-chip mono">SVG · PDF</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="22" height="24"/><circle cx="16" cy="14" r="5"/><path d="M16 6v3M16 19v3M8 14h3M21 14h3M9 24h6"/></g></svg>
             <h3>Engineering Drawings</h3>
@@ -151,6 +264,7 @@
           </article>
 
           <article class="feature-card reveal">
+            <span class="feature-index mono" aria-hidden="true">06</span>
             <span class="tag-chip mono">STEP · STL · GLB</span>
             <svg class="feature-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v16M10 14l6 6 6-6"/><path d="M5 26h22M8 26v-3M24 26v-3"/></g></svg>
             <h3>Production Exports</h3>
@@ -182,7 +296,7 @@
               <span class="sheet-tag mono">SHEET A-01 · TOP</span>
             </div>
             <h3 class="part-title serif-it">Spur Gear</h3>
-            <p class="part-specs mono">20T · Ø40 pitch · 15 thick<br>Ø10 centre bore · module 2</p>
+            <p class="part-specs mono">Ø44 tip · 20T · Ø10 bore<br>Ø40 pitch · 15 thick · module 2</p>
             <a class="part-cta" href="./workbench.html?prompt=Create%20a%20spur%20gear%20profile%3A%2020%20teeth%2C%2040mm%20pitch%20diameter%2C%2015mm%20thick.%20Add%20a%2010mm%20center%20bore.">Open in workbench <span aria-hidden="true">→</span></a>
           </article>
 
@@ -324,13 +438,56 @@
       </div>
     </section>
 
+    <!-- ======================= Backend / kernels ======================= -->
+    <section id="backend" class="section section-deep" aria-labelledby="backendTitle">
+      <div class="wrap">
+        <p class="section-kicker mono reveal">04 · Kernels</p>
+        <h2 id="backendTitle" class="section-title reveal">Two kernels. <em class="serif-it">One workbench.</em></h2>
+        <p class="section-lede reveal">Build in the browser with the vendored OpenCascade kernel, or — when you want a native kernel on your own machine — point the same workbench at a local build123d server. Same feature tree, same exports, your choice of where the solid is built.</p>
+
+        <div class="card-grid backend-grid">
+          <article class="feature-card backend-card reveal">
+            <span class="feature-index mono" aria-hidden="true">A</span>
+            <span class="tag-chip mono">In-browser</span>
+            <h3>Browser kernel</h3>
+            <p>OpenCascade WASM, running in a Web Worker inside this tab. Describe a part, tweak a slider, rebuild instantly — no server, no install, no round-trip, and after the first load the kernel is cached locally.</p>
+            <ul class="backend-points mono">
+              <li>Instant rebuilds in-tab</li>
+              <li>No server required</li>
+              <li>Works from the static files alone</li>
+            </ul>
+          </article>
+
+          <article class="feature-card backend-card reveal">
+            <span class="feature-index mono" aria-hidden="true">B</span>
+            <span class="tag-chip mono">Local · build123d</span>
+            <h3>Local build123d backend</h3>
+            <p>Prefer a native kernel you control? It follows the same Deep Think pattern as the big tools: your LLM writes build123d Python, the local server builds a true B-Rep, and returns mesh + STEP to the workbench.</p>
+            <div class="terminal-block" role="img" aria-label="Terminal: python3 backend/server.py, then curl localhost:8765/health">
+              <p><span class="term-prompt">$</span> python3 backend/server.py</p>
+              <p><span class="term-prompt">$</span> curl localhost:8765/health</p>
+              <p class="term-dim"># listens on 127.0.0.1:8765 — nothing leaves your machine</p>
+            </div>
+            <a class="btn btn-ghost backend-cta" href="./workbench.html?settings=1">Configure backend + LLM</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================= LLM ======================= -->
-    <section id="llm" class="section section-deep" aria-labelledby="llmTitle">
+    <section id="llm" class="section" aria-labelledby="llmTitle">
       <div class="wrap llm-layout">
         <div class="reveal">
-          <p class="section-kicker mono">04 · Language models</p>
+          <p class="section-kicker mono">05 · Language models</p>
           <h2 id="llmTitle" class="section-title">Bring your <em class="serif-it">own model.</em></h2>
-          <p class="section-lede">Point OpenCadX at any OpenAI-compatible endpoint — OpenAI, OpenRouter, Ollama on localhost, LM Studio, or your own gateway. The model writes Replicad code; the kernel executes it right here.</p>
+          <p class="section-lede">Point OpenCadX at any OpenAI-compatible endpoint — or pick a one-click preset for OpenAI, OpenCode Zen, OpenCode Go, OpenRouter or Ollama on localhost, plus LM Studio and your own gateway. The model writes Replicad (or build123d) code; the kernel executes it right here.</p>
+          <ul class="preset-chips mono" aria-label="Supported LLM presets">
+            <li><a class="preset-chip" href="./workbench.html?settings=1">OpenAI</a></li>
+            <li><a class="preset-chip" href="./workbench.html?settings=1">OpenCode Zen</a></li>
+            <li><a class="preset-chip" href="./workbench.html?settings=1">OpenCode Go</a></li>
+            <li><a class="preset-chip" href="./workbench.html?settings=1">OpenRouter</a></li>
+            <li><a class="preset-chip" href="./workbench.html?settings=1">Ollama</a></li>
+          </ul>
           <ul class="llm-points">
             <li>Your API key stays in your browser’s <code>localStorage</code> and is sent only to the endpoint you choose.</li>
             <li>No OpenCadX server sits in the middle — and no account is needed either way.</li>
@@ -352,9 +509,9 @@
     </section>
 
     <!-- ======================= FAQ ======================= -->
-    <section id="faq" class="section" aria-labelledby="faqTitle">
+    <section id="faq" class="section section-deep" aria-labelledby="faqTitle">
       <div class="wrap faq-wrap">
-        <p class="section-kicker mono reveal">05 · Questions</p>
+        <p class="section-kicker mono reveal">06 · Questions</p>
         <h2 id="faqTitle" class="section-title reveal">Straight <em class="serif-it">answers.</em></h2>
 
         <div class="faq-list reveal">

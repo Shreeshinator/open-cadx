@@ -24,6 +24,28 @@ export const DEFAULT_SETTINGS = {
   apiKey: '',
 };
 
+/** Built-in endpoint presets (base URL + suggested model + UI hint). */
+export const LLM_PRESETS = [
+  { id: 'openai', label: 'OpenAI', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', hint: 'Direct OpenAI API key.' },
+  { id: 'opencode', label: 'OpenCode (Zen)', endpoint: 'https://opencode.ai/inference/openai/v1', model: 'deepseek-v4.1-flash', hint: 'OpenCode Console/Zen key. Use a chat-completions model (some Zen models are Responses-only).' },
+  { id: 'opencode-go', label: 'OpenCode Go', endpoint: 'https://opencode.ai/inference/go/openai/v1', model: 'kimi-k3', hint: 'Go subscription key. Intended for coding agents.' },
+  { id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', hint: 'OpenRouter API key.' },
+  { id: 'ollama', label: 'Ollama (local)', endpoint: 'http://localhost:11434/v1', model: 'llama3.1', hint: 'Local Ollama, usually no key needed.' },
+];
+
+/** Stable per-install session id sent as x-opencode-session (harmless elsewhere). */
+let _sessionId = null;
+function llmSessionId() {
+  if (_sessionId) return _sessionId;
+  try {
+    const raw = globalThis.localStorage && globalThis.localStorage.getItem('opencadx.llm.session');
+    if (raw && typeof raw === 'string' && raw.trim()) { _sessionId = raw.trim(); return _sessionId; }
+  } catch { /* fall through to a fresh in-memory id */ }
+  _sessionId = 'opencadx-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  try { globalThis.localStorage.setItem('opencadx.llm.session', _sessionId); } catch { /* best effort */ }
+  return _sessionId;
+}
+
 /**
  * Normalize a user-supplied base endpoint: trim, strip trailing '/',
  * strip a trailing '/chat/completions', assume https:// when no scheme.
@@ -344,7 +366,8 @@ async function requestChat({ settings, messages, timeoutMs = 60000, signal, extr
     if (fetchSignal.aborted) throw fetchSignal.reason || new Error('Aborted');
     res = await fetch(endpointUrl(settings), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders(settings) },
+      // User-Agent is browser-forbidden; never set it. Session header is harmless elsewhere.
+      headers: { 'Content-Type': 'application/json', 'x-opencode-session': llmSessionId(), ...authHeaders(settings) },
       body: JSON.stringify({ model, temperature: 0.2, messages, ...(extraBody || {}) }),
       signal: fetchSignal,
     });

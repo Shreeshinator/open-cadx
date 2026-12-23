@@ -4,22 +4,95 @@
 // (static blueprint fallbacks live in index.html), and every enhancement
 // below degrades to those fallbacks rather than breaking the page.
 //
+// Robustness order (load-bearing — do not reorder casually):
+//   1. initReveal() runs FIRST, in its own try/catch, before any gear,
+//      counter, prompt-form, worker or kernel code. There are deliberately
+//      NO static imports in this module: prompt.js is loaded lazily with a
+//      dynamic import() inside the gallery init, so a blocked/failed
+//      prompt.js (e.g. under file://) can never stall or kill the reveal
+//      system — or any other subsystem.
+//   2. Every other subsystem (hero gear, counters, prompt form, kernel
+//      gallery, footer year) is initialised independently, each wrapped
+//      in its own try/catch that only logs via console.warn. No top-level
+//      throw may kill the rest of the page.
+//
 // Contracts used by this script (ids/classes in index.html):
 //   #landingPromptForm / #landingPrompt / #landingBuild — prompt strip
 //   #heroGear — hero gear SVG is injected here (CSS rotates .gear-rotor)
 //   #drawingGearTop / #drawingGearFront — drawing-panel gear projections
 //   .stat-num[data-count] — count-up stats
-//   .reveal — scroll-in reveals
+//   .reveal — scroll-in reveals (visible by default; see initReveal)
 //   .kernel-drawing[data-part] — gallery sheets (gear|flange|bracket|shell)
 //   #galleryStatus — gallery live/fallback status line
 //   #year — footer year
-
-import { parsePrompt } from './prompt.js';
 
 const REDUCED_MOTION =
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- reveal on scroll (FIRST — before everything else) ----------------
+   .reveal elements are fully visible by default in CSS. A hidden pre-state
+   exists only under html.reveal-ready, and that class is added here ONLY
+   after (a) the 1500ms failsafe timer is scheduled and (b) the
+   IntersectionObserver is installed. If this function never runs, content
+   simply stays visible. The failsafe force-adds .is-visible to every
+   .reveal after 1500ms regardless of observer state. */
+
+let revealInstalled = false;
+
+function initReveal() {
+  if (revealInstalled) return;
+  const els = Array.from(document.querySelectorAll('.reveal'));
+  if (!els.length) return;
+  revealInstalled = true;
+
+  // Failsafe FIRST: schedule it before adding any gate class or observer,
+  // so no later failure in this function (or below) can leave content hidden.
+  try {
+    setTimeout(() => {
+      try {
+        document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+      } catch (err) {
+        console.warn('[landing] reveal failsafe failed', err);
+      }
+    }, 1500);
+  } catch (err) {
+    console.warn('[landing] reveal failsafe scheduling failed', err);
+  }
+
+  if (REDUCED_MOTION || typeof IntersectionObserver !== 'function') {
+    els.forEach((el) => {
+      try { el.classList.add('is-visible'); } catch { /* noop */ }
+    });
+    return;
+  }
+
+  try {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          try { e.target.classList.add('is-visible'); } catch { /* noop */ }
+          try { io.unobserve(e.target); } catch { /* noop */ }
+        }
+      }
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    els.forEach((el) => io.observe(el));
+    // Gate class only AFTER the observer is installed (see CSS comment).
+    document.documentElement.classList.add('reveal-ready');
+  } catch (err) {
+    console.warn('[landing] reveal init failed; showing all content', err);
+    try { document.documentElement.classList.remove('reveal-ready'); } catch { /* noop */ }
+    els.forEach((el) => {
+      try { el.classList.add('is-visible'); } catch { /* noop */ }
+    });
+  }
+}
+
+// Run reveal immediately — this is the first substantive thing this module
+// does. boot() below re-calls it (idempotently) in case the DOM was still
+// loading when this ran.
+try { initReveal(); } catch (err) { console.warn('[landing] reveal init failed', err); }
 
 function escAttr(s) {
   return String(s == null ? '' : s)
@@ -99,7 +172,7 @@ function injectGears() {
         teeth: 24, tipR: 165, rootR: 140, boreR: 34, pitchR: 152, holes: 6, holeRingR: 98, holeR: 23,
       });
     }
-  } catch { /* keep static fallback */ }
+  } catch (err) { console.warn('[landing] hero gear init failed; keeping fallback', err); }
 
   try {
     const top = document.getElementById('drawingGearTop');
@@ -107,35 +180,19 @@ function injectGears() {
       top.innerHTML = gearSvgMarkup({ teeth: 20, tipR: 68, rootR: 57, boreR: 16, pitchR: 62, holes: 0, stretch: false, cx: 110, cy: 80, size: 220 })
         .replace('viewBox="0 0 220 220"', 'viewBox="0 0 220 160"');
     }
-  } catch { /* keep static fallback */ }
+  } catch (err) { console.warn('[landing] drawing gear (top) init failed; keeping fallback', err); }
 
   try {
     const front = document.getElementById('drawingGearFront');
     if (front) {
       front.innerHTML = gearSvgMarkup({ teeth: 20, stretch: true });
     }
-  } catch { /* keep static fallback */ }
+  } catch (err) { console.warn('[landing] drawing gear (front) init failed; keeping fallback', err); }
 }
 
-/* ---------------- reveal on scroll ---------------- */
-
-function initReveal() {
-  const els = Array.from(document.querySelectorAll('.reveal'));
-  if (!els.length) return;
-  if (REDUCED_MOTION || typeof IntersectionObserver !== 'function') {
-    els.forEach((el) => el.classList.add('is-visible'));
-    return;
-  }
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) {
-        e.target.classList.add('is-visible');
-        io.unobserve(e.target);
-      }
-    }
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-  els.forEach((el) => io.observe(el));
-}
+/* ---------------- reveal on scroll ----------------
+   initReveal is defined and invoked at the TOP of this module (first
+   thing that runs) — see the note there. Do not move it back down here. */
 
 /* ---------------- stat counters ---------------- */
 
@@ -383,6 +440,20 @@ async function initGallery() {
   }
 
   try {
+    // Lazily load the prompt parser HERE — never a static top-level import —
+    // so a blocked/failed prompt.js cannot stall initReveal or any other
+    // subsystem. If it fails, parsePromptFn stays null and every card below
+    // falls back to its static/hand-drawn drawing.
+    let parsePromptFn = null;
+    try {
+      const promptMod = await import('./prompt.js');
+      if (promptMod && typeof promptMod.parsePrompt === 'function') {
+        parsePromptFn = promptMod.parsePrompt;
+      }
+    } catch (err) {
+      console.warn('[landing] prompt parser unavailable; gallery will use fallbacks', err);
+    }
+
     worker = new Worker(new URL('./kernel-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = (ev) => {
       const data = (ev && ev.data) || {};
@@ -406,7 +477,8 @@ async function initGallery() {
       if (!svg) continue;
       const spec = GALLERY_PARTS[part];
       try {
-        const parsed = parsePrompt(spec.prompt, []);
+        if (typeof parsePromptFn !== 'function') throw new Error('prompt parser unavailable');
+        const parsed = parsePromptFn(spec.prompt, []);
         const features = parsed && Array.isArray(parsed.features) ? parsed.features : [];
         if (!features.length) throw new Error('no features parsed');
         const res = await call('project', { features });
@@ -414,7 +486,8 @@ async function initGallery() {
         if (!view) throw new Error('no projected paths');
         renderKernelView(svg, view);
         live++;
-      } catch {
+      } catch (err) {
+        console.warn('[landing] gallery projection failed for ' + part + '; using fallback', err);
         if (!timedOut) setCardFallback(svg);
       } finally {
         done.add(part);
@@ -425,7 +498,8 @@ async function initGallery() {
         ? 'Live kernel projections — drawn by OpenCascade in this tab.'
         : 'Some sheets use the lightweight fallback — open the workbench for the full kernel.');
     }
-  } catch {
+  } catch (err) {
+    console.warn('[landing] kernel gallery init failed; showing fallbacks', err);
     for (const part of GALLERY_ORDER) {
       if (svgs[part] && !done.has(part)) {
         setCardFallback(svgs[part]);
@@ -442,7 +516,14 @@ async function initGallery() {
 function scheduleGallery() {
   if (typeof window === 'undefined') return;
   const run = () => {
-    try { initGallery(); } catch { /* fallbacks already in markup */ }
+    try {
+      const result = initGallery();
+      if (result && typeof result.catch === 'function') {
+        result.catch((err) => console.warn('[landing] kernel gallery failed; fallbacks remain in markup', err));
+      }
+    } catch (err) {
+      console.warn('[landing] kernel gallery failed; fallbacks remain in markup', err);
+    }
   };
   if (document.readyState === 'complete') {
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 4000 });
@@ -458,24 +539,26 @@ function scheduleGallery() {
 /* ---------------- boot ---------------- */
 
 function boot() {
-  try { injectGears(); } catch { /* static fallbacks remain */ }
-  try { initReveal(); } catch { /* .reveal handled by fallback below */ }
-  try {
-    if (!document.querySelector('.reveal.is-visible') && typeof IntersectionObserver !== 'function') {
-      document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
-    }
-  } catch { /* noop */ }
-  try { initCounters(); } catch { /* static 0 labels remain */ }
-  try { initPromptStrip(); } catch { /* native form GET still works */ }
+  // Reveal first (idempotent — already ran at module top unless the DOM was
+  // still loading then). Each subsystem below is guarded independently:
+  // one failure logs a warning and can never block the others.
+  try { initReveal(); } catch (err) { console.warn('[landing] reveal init failed', err); }
+  try { injectGears(); } catch (err) { console.warn('[landing] hero/drawing gear init failed; static fallbacks remain', err); }
+  try { initCounters(); } catch (err) { console.warn('[landing] stat counters init failed; static labels remain', err); }
+  try { initPromptStrip(); } catch (err) { console.warn('[landing] prompt strip init failed; native form GET still works', err); }
   try {
     const year = document.getElementById('year');
     if (year) year.textContent = String(new Date().getFullYear());
-  } catch { /* noop */ }
-  scheduleGallery();
+  } catch (err) { console.warn('[landing] footer year init failed', err); }
+  try { scheduleGallery(); } catch (err) { console.warn('[landing] kernel gallery scheduling failed; fallbacks remain in markup', err); }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot, { once: true });
-} else {
-  boot();
+try {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+} catch (err) {
+  console.warn('[landing] boot registration failed', err);
 }

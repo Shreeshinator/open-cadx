@@ -1,5 +1,5 @@
 /* OpenCadX workbench — dark professional CAD theme.
-   Layout: header 48px / main (300px 1fr 300px) / status bar 28px. */
+   Layout: header 46px / main (300px 1fr 300px) / status bar 28px. */
 
 :root {
   --bg: #101114;
@@ -21,7 +21,7 @@
   --input-bg: #1d1f25;
   --radius: 8px;
   --radius-sm: 6px;
-  --header-h: 48px;
+  --header-h: 46px;
   --status-h: 28px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -170,8 +170,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: var(--text-faint);
-  margin-right: 2px;
+  align-self: center;
+  padding: 0 4px 0 5px;
 }
+
+/* Export cluster: one segmented pill with hairline dividers. */
+.export-group {
+  gap: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+.export-group .btn {
+  border-color: transparent;
+  border-radius: 5px;
+  background: transparent;
+}
+.export-group .btn + .btn { box-shadow: inset 1px 0 0 var(--border); }
+.export-group .btn:hover:not(:disabled) { background: var(--panel-3); }
+.export-group .btn:active:not(:disabled) { background: var(--accent-soft); }
 
 /* buttons */
 .btn {
@@ -207,6 +225,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .btn-sm { padding: 5px 9px; font-size: 12px; }
 .btn-block { width: 100%; }
+a.btn { text-decoration: none; }
 
 .icon-btn {
   display: inline-flex;
@@ -301,7 +320,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: 0 0 auto;
 }
 .card-title {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.1px;
@@ -336,6 +357,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field-row .field-label { margin-bottom: 0; }
 
 .value-label {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--text-dim);
   min-width: 34px;
@@ -378,9 +401,9 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 }
 .prompt-input { min-height: 76px; margin-bottom: 8px; }
 .code-view {
-  min-height: 180px;
+  min-height: 140px;
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.5;
   tab-size: 2;
   margin-bottom: 10px;
   white-space: pre;
@@ -440,6 +463,15 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 
 /* ---------- prompt card ---------- */
 
+/* Primary action: calm accent edge while the LLM path is armed
+   (:has is progressive enhancement — older engines just skip it). */
+body:has(#useLlmToggle:checked) .prompt-card {
+  border-color: rgba(61, 123, 253, .55);
+  box-shadow: inset 0 0 0 1px rgba(61, 123, 253, .18);
+}
+#buildBtn { font-weight: 700; padding: 8px 12px; }
+#promptHint { margin-top: 6px; }
+
 /* LLM toggle row (in prompt card) */
 .llm-toggle {
   margin-top: 8px;
@@ -466,8 +498,8 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-dim);
-  padding: 4px 10px;
-  font-size: 11.5px;
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background .12s ease, color .12s ease, border-color .12s ease;
@@ -478,33 +510,52 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 
 .add-toolbar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   margin-bottom: 12px;
 }
 .add-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-dim);
-  padding: 7px 4px;
-  font-size: 11.5px;
+  padding: 7px 2px 6px;
+  font-size: 10.5px;
   font-weight: 600;
+  line-height: 1.15;
   text-align: center;
   cursor: pointer;
   transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
+.add-btn svg { flex: 0 0 auto; display: block; }
 .add-btn:hover { color: var(--text); border-color: var(--border-strong); background: #23252d; }
 .add-btn:active { background: var(--accent-soft); }
 
 .feature-tree {
+  position: relative;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-height: 40px;
+}
+/* Indent guide line down the left edge of the tree. */
+.feature-tree::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
 }
 .tree-empty {
   color: var(--text-faint);
@@ -524,12 +575,14 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 30px;
   border: 1px solid transparent;
   border-left: 2px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 2px 4px 2px 7px;
+  padding: 3px 4px 3px 8px;
   cursor: pointer;
   user-select: none;
+  transition: background .12s ease;
 }
 .tree-row:hover,
 .feature-row:hover,
@@ -545,7 +598,7 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 .tree-item.active,
 .tree-row[aria-selected="true"],
 .tree-item[aria-selected="true"] {
-  background: var(--accent-soft);
+  background: rgba(61, 123, 253, .2);
   border-left: 2px solid var(--accent);
 }
 
@@ -600,16 +653,21 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   align-items: center;
   gap: 2px;
   flex: 0 0 auto;
-  opacity: 0;
+  /* Always discoverable; full strength on hover / selection / keyboard focus. */
+  opacity: .35;
   transition: opacity .12s ease;
 }
 .tree-row:hover .tree-actions,
 .feature-row:hover .tree-actions,
 .tree-item:hover .tree-actions,
 .tree-row.selected .tree-actions,
+.feature-row.selected .tree-actions,
 .tree-item.selected .tree-actions,
 .tree-row:focus-within .tree-actions,
-.tree-item:focus-within .tree-actions { opacity: 1; }
+.feature-row:focus-within .tree-actions,
+.tree-item:focus-within .tree-actions,
+.tree-row[aria-selected="true"] .tree-actions,
+.tree-item[aria-selected="true"] .tree-actions { opacity: 1; }
 
 .tree-action,
 .tree-actions button,
@@ -653,10 +711,34 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
 .params-row,
 .slider-row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 52px;
+  grid-template-columns: 92px minmax(0, 1fr) 52px 64px;
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
+}
+/* app.js emits label+value inside .field-head, then range, then a number
+   input. `display: contents` lets those four become the four grid columns:
+   label 92px | slider flex | value mono 52px | number input 64px. */
+.param-row .field-head { display: contents; }
+.param-row .field-label {
+  grid-column: 1;
+  margin-bottom: 0;
+  align-self: center;
+}
+.param-row input[type="range"] { grid-column: 2; }
+.param-row .value-label {
+  grid-column: 3;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.param-row input[type="number"] {
+  grid-column: 4;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  text-align: right;
+  padding: 5px 6px;
 }
 .param-label,
 .params-label { font-size: 12px; font-weight: 600; color: var(--text-dim); }
@@ -709,17 +791,18 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   top: 12px;
   left: 12px;
   display: flex;
-  gap: 2px;
+  gap: 0;
   background: rgba(23, 24, 29, .92);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 3px;
+  padding: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
   backdrop-filter: blur(2px);
 }
 .view-btn {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   color: var(--text-dim);
   padding: 5px 11px;
   font-size: 12px;
@@ -727,6 +810,8 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   cursor: pointer;
   transition: background .12s ease, color .12s ease;
 }
+/* Connected segmented control: hairline divider on every button but the first. */
+.view-btn + .view-btn { box-shadow: inset 1px 0 0 var(--border); }
 .view-btn:hover { color: var(--text); background: var(--panel-3); }
 .view-btn.is-active,
 .view-btn.active,
@@ -745,6 +830,7 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 9px 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
   backdrop-filter: blur(2px);
 }
 
@@ -795,6 +881,7 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 8px 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
   backdrop-filter: blur(2px);
 }
 .section-controls .field-label { margin-bottom: 0; }
@@ -812,15 +899,18 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   border-radius: var(--radius);
   padding: 7px 12px;
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--text-dim);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
   backdrop-filter: blur(2px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* empty state */
+/* empty state: a centred card; the frame around it stays click-through
+   so the empty viewport still orbits, but the card itself is interactive. */
 .empty-state {
   position: absolute;
   inset: 0;
@@ -829,26 +919,53 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   text-align: center;
   padding: 24px;
   pointer-events: none;
   color: var(--text-faint);
 }
-.empty-icon { color: var(--border-strong); margin-bottom: 4px; }
+.empty-card {
+  pointer-events: auto;
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  color: var(--text-dim);
+}
+.empty-icon { color: var(--text-faint); margin-bottom: 2px; }
 .empty-title {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: var(--text-dim);
+  color: var(--text);
 }
 .empty-hint {
   margin: 0;
   max-width: 340px;
   font-size: 12.5px;
   line-height: 1.55;
+  color: var(--text-dim);
 }
 .empty-hint strong { color: var(--text); }
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.empty-small {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
 
 /* ---------- status bar ---------- */
 
@@ -857,8 +974,10 @@ input[type="password"]:focus { border-color: var(--accent); outline: none; box-s
   align-items: center;
   padding: 0 12px;
   background: var(--panel);
-  border-top: 1px solid var(--border);
-  font-size: 11.5px;
+  border-top: 1px solid var(--border-strong);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .01em;
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -931,7 +1050,7 @@ dialog::backdrop {
 /* ---------- LLM settings dialog ---------- */
 
 #llmDialog {
-  width: min(560px, 94vw);
+  width: min(580px, 94vw);
   max-height: 90vh;
 }
 #llmDialog[open] {
@@ -942,7 +1061,7 @@ dialog::backdrop {
 .llm-settings-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   padding: 14px;
   overflow-y: auto;
   min-height: 0;
@@ -960,6 +1079,34 @@ dialog::backdrop {
 #llmStatus[data-state="ok"] { color: var(--success); }
 #llmStatus[data-state="error"] { color: var(--danger); }
 #llmStatus[data-state="muted"] { color: var(--text-faint); }
+.llm-preset-row { margin-bottom: 0; }
+.llm-fieldset,
+.backend-fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.llm-fieldset legend,
+.backend-fieldset legend {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 4px;
+}
+.llm-fieldset .field,
+.backend-fieldset .field { margin-bottom: 0; }
+/* The kernel group reads as the more consequential choice: sunken fill. */
+.backend-fieldset { background: var(--input-bg); }
+#backendStatus { color: var(--text-faint); }
+#backendStatus[data-state="ok"] { color: var(--success); }
+#backendStatus[data-state="error"] { color: var(--danger); }
+#backendStatus[data-state="muted"] { color: var(--text-faint); }
 
 /* ---------- responsive: stack below viewport ---------- */
 
@@ -1007,6 +1154,18 @@ dialog::backdrop {
   .measure-label { max-width: 70%; }
   .section-controls { max-width: calc(100% - 24px); }
   .section-range { width: 84px; }
+}
+
+@media (max-width: 760px) {
+  /* Let the export cluster drop onto its own header row instead of
+     squeezing the brand/project controls. */
+  .export-group {
+    order: 10;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+  }
+  .export-group .btn { flex: 1 1 auto; }
+  .project-name { width: 100%; min-width: 120px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

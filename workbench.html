@@ -73,6 +73,7 @@
     <div class="header-group">
       <label id="importLabel" class="btn btn-ghost btn-sm import-label" for="importFile" title="Import a project JSON file">Import</label>
       <input id="importFile" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Import project JSON file">
+      <a class="btn btn-ghost btn-sm" href="./index.html#guide" title="Getting started guide">Guide</a>
       <button id="llmSettingsBtn" class="btn btn-ghost btn-sm" type="button" title="Configure an OpenAI-compatible LLM endpoint and API key">LLM settings</button>
       <span id="kernelStatus" class="kernel-status" data-state="loading" role="status" aria-label="CAD kernel status"><span class="status-dot" aria-hidden="true"></span>Kernel loading</span>
     </div>
@@ -89,6 +90,7 @@
         <textarea id="promptInput" class="textarea prompt-input" rows="4" spellcheck="false"
           placeholder="e.g. A mounting plate 80 × 50 × 6 mm with four Ø5 holes and rounded corners…"></textarea>
         <button id="buildBtn" class="btn btn-primary btn-block" type="button">Build part</button>
+        <p class="hint" id="promptHint">Tip: dimensions in mm. Ctrl+Enter builds.</p>
         <label class="toggle llm-toggle" for="useLlmToggle">
           <input id="useLlmToggle" type="checkbox">
           <span class="toggle-track" aria-hidden="true"></span>
@@ -108,18 +110,18 @@
       <section class="card tree-card" aria-labelledby="treeHeading">
         <h2 id="treeHeading" class="card-title">Feature tree</h2>
         <div class="add-toolbar" role="group" aria-label="Add feature">
-          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature">Box</button>
-          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature">Cylinder</button>
-          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature">Sphere</button>
-          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature">Sketch</button>
-          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature">Hole</button>
-          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature">Fillet</button>
-          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature">Chamfer</button>
-          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature">Shell</button>
-          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature">Revolve</button>
-          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature">Linear pattern</button>
-          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature">Circular pattern</button>
-          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature">&lt;/&gt; Code</button>
+          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>Box</span></button>
+          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Cylinder</span></button>
+          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg><span>Sphere</span></button>
+          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/><path d="m12 7 5 5"/></svg><span>Sketch</span></button>
+          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg><span>Hole</span></button>
+          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4H8a4 4 0 0 0-4 4v12"/><path d="M20 12H12a4 4 0 0 0-4 4v4"/></svg><span>Fillet</span></button>
+          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V4h7l9 9v7Z"/><path d="m11 4 9 9"/></svg><span>Chamfer</span></button>
+          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v11h16V9"/><path d="M8 9v7h8V9"/><path d="M4 9h16"/></svg><span>Shell</span></button>
+          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg><span>Revolve</span></button>
+          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></g></svg><span>Linear</span></button>
+          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.5"/><circle cx="16.9" cy="7.1" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="16.9" cy="16.9" r="1.5"/><circle cx="12" cy="19" r="1.5"/><circle cx="7.1" cy="16.9" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="7.1" cy="7.1" r="1.5"/></g></svg><span>Circular</span></button>
+          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg><span>Code</span></button>
         </div>
         <ol id="featureTree" class="feature-tree" aria-label="Model feature tree">
           <li class="tree-empty">No features yet — add one above or build from a prompt.</li>
@@ -166,12 +168,20 @@
       <div id="measureLabel" class="measure-label viewport-overlay" role="status" aria-live="polite">No geometry yet</div>
 
       <div id="emptyState" class="empty-state">
-        <svg class="empty-icon" viewBox="0 0 32 32" width="44" height="44" aria-hidden="true" focusable="false">
-          <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-        </svg>
-        <p class="empty-title">No geometry yet</p>
-        <p class="empty-hint">Describe a part on the left, click <strong>Build part</strong>, or add a feature from the tree.</p>
+        <div class="empty-card">
+          <svg class="empty-icon" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false">
+            <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <p class="empty-title">Start with a prompt</p>
+          <p class="empty-hint">Describe a part on the left and click <strong>Build part</strong> — or try an example:</p>
+          <div class="empty-actions" role="group" aria-label="Example prompts">
+            <button class="chip" type="button" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
+            <button class="chip" type="button" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
+            <button class="chip" type="button" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
+          </div>
+          <p class="empty-small">or use the feature buttons on the left</p>
+        </div>
       </div>
     </section>
 
@@ -265,18 +275,51 @@
         Replicad code (<code>const main = (cad) =&gt; …</code>) which runs locally on the
         OpenCascade kernel. Your key is stored only in this browser (<code>localStorage</code>)
         and sent only to the endpoint below.</p>
-      <div class="field">
-        <label class="field-label" for="llmEndpoint">API endpoint (base URL)</label>
-        <input id="llmEndpoint" class="select select-block mono" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="field">
-        <label class="field-label" for="llmModel">Model</label>
-        <input id="llmModel" class="select select-block mono" type="text" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="field">
-        <label class="field-label" for="llmKey">API key</label>
-        <input id="llmKey" class="select select-block mono" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
-      </div>
+      <fieldset class="llm-fieldset">
+        <legend>Model provider</legend>
+        <div class="field llm-preset-row">
+          <label class="field-label" for="llmPreset">Preset</label>
+          <select id="llmPreset" class="select select-block">
+            <option value="" selected>Custom…</option>
+            <option value="openai">OpenAI</option>
+            <option value="opencode">OpenCode (Zen)</option>
+            <option value="opencode-go">OpenCode Go</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="ollama">Ollama (local)</option>
+          </select>
+        </div>
+        <p id="llmPresetHint" class="hint"></p>
+        <div class="field">
+          <label class="field-label" for="llmEndpoint">API endpoint (base URL)</label>
+          <input id="llmEndpoint" class="select select-block mono" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="field-label" for="llmModel">Model</label>
+          <input id="llmModel" class="select select-block mono" type="text" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="field-label" for="llmKey">API key</label>
+          <input id="llmKey" class="select select-block mono" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
+        </div>
+      </fieldset>
+      <fieldset class="backend-fieldset">
+        <legend>CAD kernel</legend>
+        <div class="field">
+          <label class="field-label" for="kernelEngine">Engine</label>
+          <select id="kernelEngine" class="select select-block">
+            <option value="browser" selected>Browser kernel (OpenCascade WASM)</option>
+            <option value="backend">Local build123d backend</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="backendUrl">Backend URL</label>
+          <input id="backendUrl" class="select select-block mono" type="url" value="http://127.0.0.1:8765" placeholder="http://127.0.0.1:8765" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field-row">
+          <button id="backendTestBtn" class="btn btn-ghost btn-sm" type="button">Test backend</button>
+        </div>
+        <p id="backendStatus" class="hint" role="status">Browser kernel is used; the local backend is not contacted.</p>
+      </fieldset>
       <p id="llmStatus" class="hint" role="status">Not configured — the local prompt parser is used.</p>
       <div class="dialog-actions">
         <button id="llmTestBtn" class="btn btn-ghost btn-sm" type="button">Test connection</button>

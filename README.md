@@ -18,9 +18,17 @@ entirely in your browser. No account, no backend, no build step.
 ```bash
 # from this directory — any static server works (Node not required)
 python3 -m http.server 8000
-# landing:   http://localhost:8000
+# landing:   http://localhost:8000        (includes a Getting Started guide)
 # workbench: http://localhost:8000/workbench.html
+
+# optional local build123d backend (second kernel, terminal 2):
+pip3 install --user --break-system-packages build123d   # once
+python3 backend/server.py                                # http://127.0.0.1:8765
 ```
+
+The landing page's **Getting Started** section walks through first use
+(servers → describe → build/tweak → export, plus LLM/backend options and
+troubleshooting).
 
 First load downloads the OpenCascade WASM kernel (~23 MB, cached afterwards).
 The kernel runs in a Web Worker so the UI stays responsive.
@@ -39,11 +47,20 @@ The kernel runs in a Web Worker so the UI stays responsive.
     dimension parsing; follow-ups like *"make it taller"*, *"add a 2 mm
     fillet"*, *"remove the holes"* edit the current design.
   - **Your LLM** (optional): tick *"Use my LLM"* and add an
-    OpenAI-compatible endpoint + key under **LLM settings** (works with
-    OpenAI, OpenRouter, Ollama `http://localhost:11434/v1`, LM Studio…).
-    The model writes Replicad code `const main = (cad) => …` (or a feature
-    JSON list) which executes locally on the kernel. The key lives only in
-    your browser's `localStorage` and is sent only to your endpoint.
+    OpenAI-compatible endpoint + key under **LLM settings** — one-click
+    presets for OpenAI, **OpenCode (Zen)**, **OpenCode Go**, OpenRouter and
+    local Ollama (`http://localhost:11434/v1`). The model writes Replicad
+    code `const main = (cad) => …` (or a feature JSON list) which executes
+    locally on the kernel. The key lives only in your browser's
+    `localStorage` and is sent only to your endpoint.
+- **Two kernels** — the same feature tree builds on either:
+  - *Browser kernel* (default): vendored OpenCascade WASM, instant, no server.
+  - *Local build123d backend* (`backend/server.py`, loopback only): LLM (or
+    the feature translator) writes build123d Python — prompt/rules adapted
+    from the MIT-licensed [text-to-cad](https://github.com/earthtojake/text-to-cad)
+    CAD skill — executed in a subprocess; returns mesh + STEP/STL. Switch
+    via *LLM settings → CAD kernel*. Both kernels produce identical solids
+    (verified: same gear/flange volumes to the mm³).
   Either way the generated code is shown in the Code panel (editable,
   copyable, runnable) and becomes ordinary features/parameters.
 - **Feature tree** — box / cylinder / sphere / sketch-extrude (rect, circle,
@@ -69,7 +86,10 @@ js/landing.js       landing: gear art, counters, kernel-drawn gallery
 workbench.html      workbench shell
 styles.css          workbench theme/layout
 js/app.js           Three.js viewport + UI state + exports/drawing + LLM wiring
-js/llm.js           OpenAI-compatible LLM client (endpoint/key/model settings)
+js/llm.js           OpenAI-compatible LLM client (endpoint/key/model + presets)
+js/backend.js       local build123d backend client (health/build/export/generate)
+js/build123d.js     feature list -> build123d Python translator (backend mode)
+backend/server.py   local build123d server (loopback; see backend/README.md)
 js/prompt.js        local prompt parser + feature->code generator (pure)
 js/design-build.js  feature list -> Replicad shapes (worker side)
 js/kernel-worker.js OpenCascade worker protocol (build/export/project/code)

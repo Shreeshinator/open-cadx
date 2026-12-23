@@ -10,8 +10,13 @@ import {
   defaultFeatures, makeFeature, uid,
 } from './prompt.js';
 import {
-  loadSettings, saveSettings, clearSettings, isConfigured, testConnection, generateCad,
+  loadSettings, saveSettings, clearSettings, isConfigured, testConnection, generateCad, LLM_PRESETS,
 } from './llm.js';
+import {
+  loadBackendSettings, saveBackendSettings, clearBackendSettings,
+  backendHealth, backendBuild, backendExport, backendGenerate,
+} from './backend.js';
+import { featuresToPython } from './build123d.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
@@ -32,6 +37,30 @@ const state = {
   material: { preset: 'aluminum', color: '#c8ccd2', metalness: 0.9, roughness: 0.35 },
 };
 let undoStack = [], redoStack = [];
+let backendSettings = loadBackendSettings();
+let currentPython = null;  // last Python code used in backend mode
+function isBackendEngine() { return backendSettings && backendSettings.engine === 'backend'; }
+function isPythonCode(code) {
+  return typeof code === 'string' && (code.includes('bd.') || code.includes('import build123d'));
+}
+function currentDesignCodePython() {
+  const active = state.features.filter((f) => !f.suppressed);
+  if (active.length === 1 && active[0].type === 'code' && isPythonCode(active[0].params?.code)) {
+    return active[0].params.code;
+  }
+  return featuresToPython(state.features);
+}
+function backendMeshToApp(mesh) {
+  if (!mesh || typeof mesh !== 'object') return { vertices: [], triangles: [], bbox: null, volume: null };
+  return {
+    vertices: Array.isArray(mesh.vertices) ? mesh.vertices : [],
+    triangles: Array.isArray(mesh.triangles) ? mesh.triangles : [],
+    normals: Array.isArray(mesh.normals) ? mesh.normals : undefined,
+    edgeLines: Array.isArray(mesh.edgeLines) ? mesh.edgeLines : [],
+    bbox: mesh.bbox && Array.isArray(mesh.bbox.min) && Array.isArray(mesh.bbox.max) ? mesh.bbox : null,
+    volume: typeof mesh.volume === 'number' ? mesh.volume : null,
+  };
+}
 let currentBBox = null;    // kernel coords {min:[x,y,z], max:[x,y,z]}
 let currentVolume = null;
 let codeDirty = false;
@@ -145,7 +174,17 @@ async function ensureKernel() {
     return false;
   }
 }
-$('kernelStatus')?.addEventListener('click', () => ensureKernel().then((ok) => { if (ok) rebuild('kernel retry'); }));
+async function retryKernel() {
+  if (isBackendEngine()) {
+    try { await backendHealth(backendSettings.backendUrl); } catch { /* failure surfaces on rebuild */ }
+    setKernelStatus('Backend mode', 'ready');
+    await rebuild();
+    return;
+  }
+  const ok = await ensureKernel();
+  if (ok) await rebuild('kernel retry');
+}
+$('kernelStatus')?.addEventListener('click', () => { retryKernel(); });
 
 /* ---------------- three.js viewport ---------------- */
 const viewportEl = $('viewport');
@@ -502,9 +541,16 @@ function updateCodeView(force = false) {
   const ta = $('codeView');
   if (!ta || (codeDirty && !force)) return;
   const f = selectedFeature();
-  ta.value = f?.type === 'code' && typeof f.params?.code === 'string'
-    ? f.params.code
-    : featuresToCode(state.features);
+  if (isBackendEngine()) {
+    ta.value = f?.type === 'code' && isPythonCode(f.params?.code)
+      ? f.params.code
+      : featuresToPython(state.features);
+    currentPython = ta.value;
+  } else {
+    ta.value = f?.type === 'code' && typeof f.params?.code === 'string'
+      ? f.params.code
+      : featuresToCode(state.features);
+  }
   codeDirty = false;
 }
 $('codeView')?.addEventListener('input', () => { codeDirty = true; });
@@ -522,10 +568,48 @@ function applyCodeDesign(code) {
   codeDirty = false;
   renderTree(); scheduleRebuild(true); schedulePersist();
 }
+function makePythonCodeFeature(code, name = 'Backend design') {
+  let nf = null;
+  try { nf = makeFeature('code', { code, operation: 'add' }, name); } catch { nf = null; }
+  if (!nf) nf = { id: uid(), name, type: 'code', suppressed: false, params: {} };
+  nf.type = 'code';
+  nf.name = name;
+  nf.params = { ...(nf.params || {}), code, operation: 'add', lang: 'python' };
+  return nf;
+}
+function applyCodeDesignPython(code, mesh = null, name = 'Backend design') {
+  pushUndo();
+  const nf = makePythonCodeFeature(code, name);
+  state.features = [nf];
+  state.selectedId = nf.id;
+  currentPython = code;
+  codeDirty = false;
+  buildSeq += 1; // invalidate any in-flight rebuild; mesh below is authoritative
+  renderTree(); updateCodeView(true);
+  if (mesh) applyMesh(backendMeshToApp(mesh));
+  else scheduleRebuild(true);
+  schedulePersist();
+}
 $('runCodeBtn')?.addEventListener('click', async () => {
   const code = $('codeView').value.trim();
   if (!code) { setStatus('Code panel is empty.'); return; }
   const wasCodeFeature = selectedFeature()?.type === 'code';
+  if (isBackendEngine()) {
+    const f = selectedFeature();
+    if (f?.type === 'code') {
+      pushUndo();
+      f.params.code = code;
+      f.params.lang = 'python';
+      f.params.operation = f.params.operation || 'add';
+      currentPython = code;
+      codeDirty = false;
+      renderTree(); scheduleRebuild(true); schedulePersist();
+    } else {
+      applyCodeDesignPython(code, null, 'Code design');
+    }
+    setStatus(wasCodeFeature ? 'Code feature updated.' : 'Design replaced by code feature (undo to restore the feature tree).');
+    return;
+  }
   applyCodeDesign(code);
   setStatus(wasCodeFeature ? 'Code feature updated.' : 'Design replaced by code feature (undo to restore the feature tree).');
 });
@@ -554,6 +638,21 @@ function scheduleRebuild(now = false) {
 async function rebuild() {
   const seq = ++buildSeq;
   setKernelStatus('Building…', 'loading');
+  if (isBackendEngine()) {
+    try {
+      const code = currentDesignCodePython();
+      currentPython = code;
+      const mesh = await backendBuild({ code, backendUrl: backendSettings.backendUrl });
+      if (seq !== buildSeq) return;
+      applyMesh(backendMeshToApp(mesh));
+      setKernelStatus('Backend ready', 'ready');
+    } catch (e) {
+      if (seq !== buildSeq) return;
+      setKernelStatus('Backend error', 'error');
+      setStatus(`Backend build failed: ${e.message} (is backend/server.py running?)`);
+    }
+    return;
+  }
   try {
     const res = await kernelCall('build', { features: clone(state.features) });
     if (seq !== buildSeq) return;
@@ -577,12 +676,29 @@ function applyMesh(mesh) {
     return;
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(mesh.vertices, 3));
-  if (mesh.normals?.length === mesh.vertices.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.normals, 3));
-  else geo.computeVertexNormals();
-  if (mesh.triangles?.length) {
-    const tris = mesh.triangles instanceof Uint32Array ? mesh.triangles : new Uint32Array(mesh.triangles);
-    geo.setIndex(new THREE.BufferAttribute(tris, 1));
+  const hasNormals = mesh.normals?.length === mesh.vertices.length;
+  if (hasNormals) {
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(mesh.vertices, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.normals, 3));
+    if (mesh.triangles?.length) {
+      const tris = mesh.triangles instanceof Uint32Array ? mesh.triangles : new Uint32Array(mesh.triangles);
+      geo.setIndex(new THREE.BufferAttribute(tris, 1));
+    }
+  } else if (mesh.triangles?.length) {
+    // No normals (build123d backend mesh): expand to a triangle soup and
+    // compute flat per-face normals — crisp CAD edges instead of smeared
+    // smooth shading across teeth/fillets.
+    const V = mesh.vertices, T = mesh.triangles;
+    const soup = new Float32Array(T.length * 3);
+    for (let i = 0; i < T.length; i++) {
+      const s = T[i] * 3;
+      soup[i * 3] = V[s]; soup[i * 3 + 1] = V[s + 1]; soup[i * 3 + 2] = V[s + 2];
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(soup, 3));
+    geo.computeVertexNormals();
+  } else {
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(mesh.vertices, 3));
+    geo.computeVertexNormals();
   }
   solidMesh = new THREE.Mesh(geo, solidMaterial);
   modelGroup.add(solidMesh);
@@ -628,7 +744,32 @@ async function buildFromPrompt() {
   const text = $('promptInput').value.trim();
   if (!text) { setStatus('Describe a part first — or click an example chip.'); return; }
   const buildBtn = $('buildBtn');
-  if ($('useLlmToggle')?.checked) {
+  const useLlm = !!$('useLlmToggle')?.checked;
+  if (isBackendEngine() && useLlm) {
+    let s = null;
+    try { s = loadSettings(); } catch { s = null; }
+    if (s && isConfigured(s)) {
+      setStatus(`Asking backend LLM (${s.model})…`);
+      if (buildBtn) buildBtn.disabled = true;
+      try {
+        const res = await backendGenerate({ prompt: text, llm: s, backendUrl: backendSettings.backendUrl });
+        if (!res?.code) throw new Error('Backend returned no code');
+        applyCodeDesignPython(res.code, res.mesh || null);
+        setStatus('Backend generated + built (build123d).');
+        return;
+      } catch (e) {
+        localParse(text, `Backend LLM failed (${e.message}) — used local parser instead.`);
+        return;
+      } finally {
+        if (buildBtn) buildBtn.disabled = false;
+      }
+    }
+    if (!s || !isConfigured(s)) {
+      localParse(text, 'LLM used but no endpoint/model configured — used local parser instead. Open LLM settings to configure an endpoint.');
+      return;
+    }
+  }
+  if (useLlm) {
     let s = null;
     try { s = loadSettings(); } catch { s = null; }
     if (!s || !isConfigured(s)) {
@@ -669,11 +810,13 @@ $('buildBtn')?.addEventListener('click', buildFromPrompt);
 $('promptInput')?.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); buildFromPrompt(); }
 });
-document.querySelectorAll('[data-example]').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    $('promptInput').value = chip.dataset.example;
-    buildFromPrompt();
-  });
+/* Delegated so example chips anywhere in the DOM (prompt card, viewport
+   empty state, or injected later) fill the prompt and build. */
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest?.('[data-example]');
+  if (!chip || !chip.dataset.example) return;
+  $('promptInput').value = chip.dataset.example;
+  buildFromPrompt();
 });
 if (Array.isArray(EXAMPLE_PROMPTS) && !$('promptExamples')?.children.length) {
   $('promptExamples').innerHTML = EXAMPLE_PROMPTS.map((t) =>
@@ -784,6 +927,16 @@ function download(blob, name) {
 }
 async function exportKernel(format, ext, mime) {
   setStatus(`Exporting ${format.toUpperCase()}…`);
+  if (isBackendEngine()) {
+    try {
+      const code = currentDesignCodePython();
+      currentPython = code;
+      const blob = await backendExport({ code, format, backendUrl: backendSettings.backendUrl });
+      download(blob, safeName(ext));
+      setStatus(`Downloaded ${safeName(ext)}`);
+    } catch (e) { setStatus(`Export failed: ${e.message}`); }
+    return;
+  }
   try {
     const res = await kernelCall('export', { features: clone(state.features), format }, 300000);
     const blob = res.blob instanceof Blob ? res.blob : new Blob([res.data], { type: mime });
@@ -959,13 +1112,98 @@ function llmFieldValues() {
     apiKey: $('llmKey')?.value.trim() || '',
   };
 }
+let lastPresetSuggestion = null;
+function backendStatus(text, stateName) {
+  const el = $('backendStatus');
+  if (!el) return;
+  el.textContent = text;
+  if (stateName) el.dataset.state = stateName;
+  else delete el.dataset.state;
+}
+function backendFieldValues() {
+  return {
+    engine: $('kernelEngine')?.value || 'browser',
+    backendUrl: $('backendUrl')?.value.trim() || '',
+  };
+}
+function engineHintText(engine) {
+  return engine === 'backend'
+    ? 'Backend builds run locally via build123d (backend/server.py on 127.0.0.1:8765). Save settings to apply.'
+    : 'Browser kernel (OpenCascade WASM) is used; the local backend is not contacted.';
+}
+function updateBackendStatusHint() {
+  const engine = $('kernelEngine')?.value || backendSettings.engine;
+  backendStatus(engineHintText(engine), 'muted');
+}
+function populateBackendFields() {
+  try { backendSettings = loadBackendSettings(); } catch { /* keep current */ }
+  if ($('kernelEngine')) $('kernelEngine').value = backendSettings.engine || 'browser';
+  if ($('backendUrl')) $('backendUrl').value = backendSettings.backendUrl || 'http://127.0.0.1:8765';
+  updateBackendStatusHint();
+}
+function populatePresetSelect() {
+  const sel = $('llmPreset');
+  if (!sel) return;
+  const cur = sel.value || '';
+  sel.innerHTML = '';
+  const custom = document.createElement('option');
+  custom.value = '';
+  custom.textContent = 'Custom…';
+  sel.appendChild(custom);
+  for (const p of (Array.isArray(LLM_PRESETS) ? LLM_PRESETS : [])) {
+    const o = document.createElement('option');
+    o.value = p.id;
+    o.textContent = p.label;
+    sel.appendChild(o);
+  }
+  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
+}
+function presetById(id) {
+  return (Array.isArray(LLM_PRESETS) ? LLM_PRESETS : []).find((p) => p.id === id) || null;
+}
+function presetByEndpoint(endpoint) {
+  const norm = String(endpoint || '').trim().replace(/\/+$/, '');
+  if (!norm) return null;
+  return (Array.isArray(LLM_PRESETS) ? LLM_PRESETS : []).find((p) => p.endpoint.replace(/\/+$/, '') === norm) || null;
+}
+function syncPresetFromEndpoint(endpoint) {
+  const sel = $('llmPreset');
+  if (!sel) return null;
+  const p = presetByEndpoint(endpoint);
+  sel.value = p ? p.id : '';
+  const hint = $('llmPresetHint');
+  if (hint) hint.textContent = p ? (p.hint || '') : '';
+  return p;
+}
+function onPresetChange() {
+  const p = presetById($('llmPreset')?.value || '');
+  const hint = $('llmPresetHint');
+  if (!p) {
+    if (hint) hint.textContent = '';
+    lastPresetSuggestion = null;
+    return;
+  }
+  if ($('llmEndpoint')) $('llmEndpoint').value = p.endpoint;
+  const modelEl = $('llmModel');
+  const cur = modelEl ? modelEl.value.trim() : '';
+  const presetModels = LLM_PRESETS.map((x) => x.model);
+  if (modelEl && (!cur || presetModels.includes(cur) || cur === lastPresetSuggestion)) {
+    modelEl.value = p.model;
+    lastPresetSuggestion = p.model;
+  }
+  if (hint) hint.textContent = p.hint || '';
+}
 function populateLlmDialog() {
   let s = null;
   try { s = loadSettings(); } catch { s = null; }
   const settings = s || {};
+  populatePresetSelect();
   if ($('llmEndpoint')) $('llmEndpoint').value = settings.endpoint || '';
   if ($('llmModel')) $('llmModel').value = settings.model || '';
   if ($('llmKey')) $('llmKey').value = settings.apiKey || '';
+  const matched = syncPresetFromEndpoint(settings.endpoint || '');
+  lastPresetSuggestion = matched && (settings.model || '') === matched.model ? matched.model : null;
+  populateBackendFields();
   let configured = false;
   try { configured = !!isConfigured(settings); } catch { configured = false; }
   llmStatus(
@@ -983,22 +1221,66 @@ function openLlmDialog() {
 $('llmSettingsBtn')?.addEventListener('click', openLlmDialog);
 $('llmCloseBtn')?.addEventListener('click', () => $('llmDialog')?.close());
 $('llmSaveBtn')?.addEventListener('click', () => {
+  const prevEngine = backendSettings.engine;
   try {
     saveSettings(llmFieldValues());
+    backendSettings = saveBackendSettings(backendFieldValues());
   } catch (e) {
     llmStatus(`Save failed: ${e.message}`, 'error');
     return;
   }
   llmStatus('Saved. Close and Build with “Use my LLM” on.', 'ok');
   setStatus('LLM settings saved.');
+  updateBackendStatusHint();
+  if (backendSettings.engine !== prevEngine) {
+    updateCodeView(true);
+    if (isBackendEngine()) {
+      scheduleRebuild(true);
+    } else {
+      ensureKernel().then((ok) => { if (ok) rebuild(); });
+    }
+  }
 });
 $('llmClearBtn')?.addEventListener('click', () => {
+  const prevEngine = backendSettings.engine;
   try { clearSettings(); } catch { /* still reset the fields below */ }
+  let cleared = { engine: 'browser', backendUrl: 'http://127.0.0.1:8765' };
+  try { cleared = clearBackendSettings(); } catch { /* keep defaults */ }
+  backendSettings = cleared;
   if ($('llmEndpoint')) $('llmEndpoint').value = '';
   if ($('llmModel')) $('llmModel').value = '';
   if ($('llmKey')) $('llmKey').value = '';
-  llmStatus('Cleared — the local prompt parser is used.', 'muted');
+  if ($('llmPreset')) $('llmPreset').value = '';
+  if ($('llmPresetHint')) $('llmPresetHint').textContent = '';
+  lastPresetSuggestion = null;
+  if ($('kernelEngine')) $('kernelEngine').value = 'browser';
+  if ($('backendUrl')) $('backendUrl').value = cleared.backendUrl || 'http://127.0.0.1:8765';
+  llmStatus('Cleared — the local prompt parser is used. Backend reset to browser defaults.', 'muted');
+  updateBackendStatusHint();
+  if (prevEngine !== backendSettings.engine) {
+    updateCodeView(true);
+    ensureKernel().then((ok) => { if (ok) rebuild(); });
+  }
 });
+$('llmPreset')?.addEventListener('change', onPresetChange);
+$('llmEndpoint')?.addEventListener('input', (e) => { syncPresetFromEndpoint(e.target.value); });
+$('kernelEngine')?.addEventListener('change', () => { updateBackendStatusHint(); });
+$('backendTestBtn')?.addEventListener('click', async () => {
+  const btn = $('backendTestBtn');
+  if (btn) btn.disabled = true;
+  backendStatus('Testing backend…', 'muted');
+  try {
+    const url = $('backendUrl')?.value.trim() || backendSettings.backendUrl;
+    const health = await backendHealth(url);
+    backendStatus(`Backend reachable — build123d ${(health && health.build123d != null) ? health.build123d : 'unknown'}`, 'ok');
+  } catch (e) {
+    backendStatus(`Backend unreachable: ${e.message} (is backend/server.py running?)`, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+populatePresetSelect();
+populateBackendFields();
 $('llmTestBtn')?.addEventListener('click', async () => {
   const btn = $('llmTestBtn');
   if (btn) btn.disabled = true;
@@ -1052,8 +1334,16 @@ async function init() {
   renderTree();
   updateCodeView(true);
   refreshUndoButtons();
-  const ok = await ensureKernel();
-  if (ok) await rebuild();
+  let ok = false;
+  if (isBackendEngine()) {
+    try { await backendHealth(backendSettings.backendUrl); } catch { /* failure is shown on rebuild */ }
+    setKernelStatus('Backend mode', 'ready');
+    await rebuild();
+    ok = true;
+  } else {
+    ok = await ensureKernel();
+    if (ok) await rebuild();
+  }
   setStatus('OpenCadX ready — describe a part or tweak a feature slider.');
   try {
     const q = new URLSearchParams(location.search);
