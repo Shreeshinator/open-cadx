@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="OpenCadX — a browser-based CAD workbench. Describe a part, build features, and export STEP, STL, GLB, drawings and JSON.">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="color-scheme" content="dark">
+  <title>OpenCadX — CAD Workbench</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10Z' fill='none' stroke='%233b82f6' stroke-width='2.5'/%3E%3Cpath d='M4 10l12 7 12-7M16 17v12' fill='none' stroke='%233b82f6' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#viewport">Skip to viewport</a>
+
+  <!-- ======================= Header ======================= -->
+  <header class="app-header">
+    <div class="brand" aria-label="OpenCadX">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M16 3v14" fill="none" stroke="#3b82f6" stroke-width="1.4" opacity=".45"/>
+      </svg>
+      <span class="brand-name">Open<span class="brand-accent">CadX</span></span>
+      <span class="brand-sub" aria-hidden="true">Workbench</span>
+    </div>
+
+    <div class="header-group">
+      <label class="visually-hidden" for="projectName">Project name</label>
+      <input id="projectName" class="project-name" type="text" value="Untitled Part" autocomplete="off" spellcheck="false" aria-label="Project name">
+    </div>
+
+    <div class="header-sep" aria-hidden="true"></div>
+
+    <div class="header-group" role="group" aria-label="Branch">
+      <label class="visually-hidden" for="branchSelect">Branch</label>
+      <select id="branchSelect" class="select branch-select" aria-label="Branch">
+        <option value="main" selected>main</option>
+      </select>
+      <button id="saveBranchBtn" class="btn btn-ghost btn-sm" type="button" title="Save current state to this branch">Save branch</button>
+      <button id="newBtn" class="btn btn-ghost btn-sm" type="button" title="Start a new project">New</button>
+    </div>
+
+    <div class="header-sep" aria-hidden="true"></div>
+
+    <div class="header-group" role="group" aria-label="History">
+      <button id="undoBtn" class="icon-btn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h9a7 7 0 0 1 0 14h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="redoBtn" class="icon-btn" type="button" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9h-9a7 7 0 0 0 0 14h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <span id="saveState" class="save-state" role="status"><span class="save-dot" aria-hidden="true"></span>Saved</span>
+    </div>
+
+    <div class="header-spacer"></div>
+
+    <div class="header-group export-group" role="group" aria-label="Export">
+      <span class="export-label" aria-hidden="true">Export</span>
+      <button id="exportStep" class="btn btn-ghost btn-sm" type="button">STEP</button>
+      <button id="exportStl" class="btn btn-ghost btn-sm" type="button">STL</button>
+      <button id="exportGlb" class="btn btn-ghost btn-sm" type="button">GLB</button>
+      <button id="exportDrawing" class="btn btn-ghost btn-sm" type="button">Drawing</button>
+      <button id="exportJson" class="btn btn-ghost btn-sm" type="button">JSON</button>
+    </div>
+
+    <div class="header-sep" aria-hidden="true"></div>
+
+    <div class="header-group">
+      <label id="importLabel" class="btn btn-ghost btn-sm import-label" for="importFile" title="Import a project JSON file">Import</label>
+      <input id="importFile" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Import project JSON file">
+      <span id="kernelStatus" class="kernel-status" data-state="loading" role="status" aria-label="CAD kernel status"><span class="status-dot" aria-hidden="true"></span>Kernel loading</span>
+    </div>
+  </header>
+
+  <!-- ======================= Main workbench ======================= -->
+  <main class="workbench">
+
+    <!-- Left sidebar -->
+    <aside class="sidebar sidebar-left" aria-label="Prompt and feature tree">
+      <section class="card prompt-card" aria-labelledby="promptHeading">
+        <h2 id="promptHeading" class="card-title">Describe a part</h2>
+        <label class="visually-hidden" for="promptInput">Part description prompt</label>
+        <textarea id="promptInput" class="textarea prompt-input" rows="4" spellcheck="false"
+          placeholder="e.g. A mounting plate 80 × 50 × 6 mm with four Ø5 holes and rounded corners…"></textarea>
+        <button id="buildBtn" class="btn btn-primary btn-block" type="button">Build part</button>
+        <div id="promptExamples" class="prompt-examples" role="group" aria-label="Example prompts">
+          <button class="chip" type="button" data-example="A mounting plate 80 × 50 × 6 mm with four Ø5 holes near the corners and filleted edges">Mounting plate</button>
+          <button class="chip" type="button" data-example="An L-bracket with a 60 mm base, 40 mm upright, 4 mm thick and a Ø6 hole in each leg">L-bracket</button>
+          <button class="chip" type="button" data-example="A cylindrical knob 34 mm diameter and 18 mm tall with a chamfered top edge">Knob</button>
+          <button class="chip" type="button" data-example="A hollow electronics enclosure 90 × 60 × 25 mm with a 2 mm shell and rounded corners">Enclosure</button>
+          <button class="chip" type="button" data-example="A flange: Ø80 disc 8 mm thick with a Ø30 centre bore and six Ø6 holes on a Ø64 bolt circle">Flange</button>
+          <button class="chip" type="button" data-example="A stepped shaft made by revolving a profile, 70 mm long with Ø12 and Ø20 sections">Stepped shaft</button>
+        </div>
+        <p class="hint">Tip: mention overall size, holes, fillets and patterns. Edit any feature afterwards in the tree.</p>
+      </section>
+
+      <section class="card tree-card" aria-labelledby="treeHeading">
+        <h2 id="treeHeading" class="card-title">Feature tree</h2>
+        <div class="add-toolbar" role="group" aria-label="Add feature">
+          <button class="add-btn" type="button" data-add="box" aria-label="Add box feature">Box</button>
+          <button class="add-btn" type="button" data-add="cylinder" aria-label="Add cylinder feature">Cylinder</button>
+          <button class="add-btn" type="button" data-add="sphere" aria-label="Add sphere feature">Sphere</button>
+          <button class="add-btn" type="button" data-add="sketch" aria-label="Add sketch feature">Sketch</button>
+          <button class="add-btn" type="button" data-add="hole" aria-label="Add hole feature">Hole</button>
+          <button class="add-btn" type="button" data-add="fillet" aria-label="Add fillet feature">Fillet</button>
+          <button class="add-btn" type="button" data-add="chamfer" aria-label="Add chamfer feature">Chamfer</button>
+          <button class="add-btn" type="button" data-add="shell" aria-label="Add shell feature">Shell</button>
+          <button class="add-btn" type="button" data-add="revolve" aria-label="Add revolve feature">Revolve</button>
+          <button class="add-btn" type="button" data-add="patternLinear" aria-label="Add linear pattern feature">Linear pattern</button>
+          <button class="add-btn" type="button" data-add="patternCircular" aria-label="Add circular pattern feature">Circular pattern</button>
+          <button class="add-btn" type="button" data-add="code" aria-label="Add code feature">&lt;/&gt; Code</button>
+        </div>
+        <ol id="featureTree" class="feature-tree" aria-label="Model feature tree">
+          <li class="tree-empty">No features yet — add one above or build from a prompt.</li>
+        </ol>
+        <p class="hint">Select a feature to edit it. Use the row actions to show/hide, suppress or delete.</p>
+      </section>
+    </aside>
+
+    <!-- Center viewport -->
+    <section id="viewport" class="viewport" aria-label="3D viewport" tabindex="0">
+      <div id="viewBar" class="view-bar viewport-overlay" role="group" aria-label="Camera views">
+        <button class="view-btn is-active" type="button" data-view="iso" aria-pressed="true" aria-label="Isometric view" title="Isometric view">Iso</button>
+        <button class="view-btn" type="button" data-view="top" aria-pressed="false" aria-label="Top view" title="Top view">Top</button>
+        <button class="view-btn" type="button" data-view="front" aria-pressed="false" aria-label="Front view" title="Front view">Front</button>
+        <button class="view-btn" type="button" data-view="right" aria-pressed="false" aria-label="Right view" title="Right view">Right</button>
+      </div>
+
+      <div class="viewport-toggles viewport-overlay" role="group" aria-label="Viewport display toggles">
+        <label class="toggle" for="gridToggle">
+          <input id="gridToggle" type="checkbox" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="toggle-text">Grid</span>
+        </label>
+        <label class="toggle" for="edgesToggle">
+          <input id="edgesToggle" type="checkbox" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="toggle-text">Edges</span>
+        </label>
+      </div>
+
+      <div class="section-controls viewport-overlay" role="group" aria-label="Section plane controls">
+        <label class="field-label" for="sectionPlane">Section</label>
+        <select id="sectionPlane" class="select select-sm" aria-label="Section plane">
+          <option value="none" selected>Off</option>
+          <option value="XY">XY</option>
+          <option value="XZ">XZ</option>
+          <option value="YZ">YZ</option>
+        </select>
+        <label class="visually-hidden" for="sectionRange">Section position</label>
+        <input id="sectionRange" class="range-input section-range" type="range" min="0" max="100" step="1" value="50" aria-label="Section position">
+        <span id="sectionValue" class="value-label" aria-hidden="true">50%</span>
+      </div>
+
+      <div id="measureLabel" class="measure-label viewport-overlay" role="status" aria-live="polite">No geometry yet</div>
+
+      <div id="emptyState" class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 32 32" width="44" height="44" aria-hidden="true" focusable="false">
+          <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <p class="empty-title">No geometry yet</p>
+        <p class="empty-hint">Describe a part on the left, click <strong>Build part</strong>, or add a feature from the tree.</p>
+      </div>
+    </section>
+
+    <!-- Right sidebar -->
+    <aside class="sidebar sidebar-right" aria-label="Parameters, material and code">
+      <section class="card params-card" aria-labelledby="paramsHeading">
+        <h2 id="paramsHeading" class="card-title">Parameters</h2>
+        <div id="paramsPanel" aria-label="Selected feature parameters">
+          <p class="panel-placeholder">Select a feature in the tree to edit its parameters here.</p>
+        </div>
+      </section>
+
+      <section class="card material-card" aria-labelledby="materialHeading">
+        <h2 id="materialHeading" class="card-title">Material</h2>
+        <div class="field">
+          <label class="field-label" for="materialSelect">Preset</label>
+          <select id="materialSelect" class="select select-block">
+            <option value="aluminum" selected>Aluminum</option>
+            <option value="steel">Steel</option>
+            <option value="plastic">Plastic</option>
+            <option value="brass">Brass</option>
+            <option value="copper">Copper</option>
+            <option value="chrome">Chrome</option>
+            <option value="rubber">Rubber</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="field field-row">
+          <label class="field-label" for="colorInput">Colour</label>
+          <input id="colorInput" class="color-input" type="color" value="#c8ccd2">
+          <span id="colorValue" class="value-label mono" aria-hidden="true">#C8CCD2</span>
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="metalnessRange">Metalness</label>
+            <span id="metalnessValue" class="value-label mono" aria-hidden="true">0.90</span>
+          </div>
+          <input id="metalnessRange" class="range-input" type="range" min="0" max="1" step="0.01" value="0.9">
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="roughnessRange">Roughness</label>
+            <span id="roughnessValue" class="value-label mono" aria-hidden="true">0.35</span>
+          </div>
+          <input id="roughnessRange" class="range-input" type="range" min="0" max="1" step="0.01" value="0.35">
+        </div>
+      </section>
+
+      <section class="card code-card" aria-labelledby="codeHeading">
+        <h2 id="codeHeading" class="card-title">Feature code</h2>
+        <label class="visually-hidden" for="codeView">Feature code</label>
+        <textarea id="codeView" class="textarea code-view mono" rows="12" spellcheck="false" aria-label="Feature code editor"></textarea>
+        <button id="runCodeBtn" class="btn btn-primary btn-block" type="button">Run code</button>
+        <p class="hint">Edits apply to the selected feature on <strong>Run code</strong>. Keep the entry-point function so the rebuild stays in sync.</p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ======================= Status bar ======================= -->
+  <footer id="statusBar" class="status-bar" role="status" aria-live="polite">OpenCadX ready — describe a part or add a feature to begin.</footer>
+
+  <!-- ======================= Drawing dialog ======================= -->
+  <dialog id="drawingDialog" class="drawing-dialog" aria-labelledby="drawingDialogTitle">
+    <div class="drawing-dialog-head">
+      <h2 id="drawingDialogTitle" class="dialog-title">Technical drawing</h2>
+      <label class="visually-hidden" for="drawingTitle">Drawing title</label>
+      <input id="drawingTitle" class="drawing-title-input" type="text" placeholder="Drawing title" autocomplete="off" aria-label="Drawing title">
+      <div class="dialog-actions">
+        <button id="downloadDrawingBtn" class="btn btn-ghost btn-sm" type="button">Download SVG</button>
+        <button id="printDrawingBtn" class="btn btn-ghost btn-sm" type="button">Print</button>
+        <button id="closeDrawingBtn" class="btn btn-primary btn-sm" type="button">Close</button>
+      </div>
+    </div>
+    <div id="drawingSvgWrap" class="drawing-svg-wrap" aria-label="Generated technical drawing"></div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
